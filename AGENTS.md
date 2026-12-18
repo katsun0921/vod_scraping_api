@@ -1,184 +1,89 @@
 # AGENTS.md
 
-**モノレポ構成。2つの独立したサブシステムを収容する。**
+> 2026年版（2026-12-18）。コードから読み取れない決定・制約・理由だけを残す。コードの説明はコード内のdocstring・コメントに書く。
+
+このファイルがプロジェクト指示の正本。`CLAUDE.md` はここを読み込むだけにし、プロジェクトの説明を重複させない。
+
+2つの独立したサブシステムを収めたモノレポ。依存関係（`requirements.txt`）・実行環境・CIのジョブは分かれていて、互いのデプロイに影響しない。
 
 | サブシステム | 責務 | 実行環境 |
 |---|---|---|
-| `vod_bot/` | VOD 配信状況スクレイピング。WordPress の既存投稿に紐づく配信状況と劇場公開中フラグを確認・更新する | Cloud Run + Cloud Scheduler / GitHub Actions |
-| `news_bot/` | ニュース・劇場公開・VOD配信情報の収集と記事化。人間の承認を経て WordPress 投稿と SNS 投稿案を生成する | GitHub Actions + Claudeルーティン |
+| `vod_bot/` | WordPressの既存投稿に紐づくVODの配信状況と、劇場公開中フラグを確認・更新する | Cloud Run + Cloud Scheduler / GitHub Actions |
+| `news_bot/` | 劇場公開・VOD配信の情報を集めて記事にする。人間の承認を経て、WordPressの下書きとSNS投稿案を作る | GitHub Actions + Claudeルーティン |
 
-依存関係（`requirements.txt`）・実行環境・CIジョブは分離されており、互いのデプロイに影響しない。
+`utils/` には両方から使う汎用コードだけを置く。WordPress・JustWatch・Slackのクライアントなど、片方に閉じたコードはそれぞれのディレクトリに置く。
 
-## AIエージェント運用
+## 確認コマンド
 
-- 本ファイルをプロジェクト指示の正本とする。`CLAUDE.md` は本ファイルを読み込むだけにし、
-  プロジェクト説明を重複させない。プロジェクト指示を変更する場合は本ファイルを更新する。
-- Claude Codeでは `/create-pr`、Agent/Codexでは `create-pr` または `$create-pr` で、
-  `.agents/skills/create-pr/SKILL.md` の共通手順に従ってDraft PRを作成する。
-- PRを作成するときは、`patch`・`minor`・`major` のどれか1つのラベルを必ず付ける。マージ時に共通ワークフロー `release-tag` が版を上げる：`major` は1桁目、`minor` は2桁目、`patch` は3桁目（ラベルなしも3桁目だが、付け忘れと区別するため `patch` を付ける）。複数付けたときは `major`、`minor`、`patch` の順に優先する。ラベルはマージする前に付ける（マージ後に付けても、打ったタグは変わらない）。どれにするかは変更の大きさで決め、決められないときは利用者に確認する。
+サブシステムごとに、そのディレクトリで実行する（CIの `.github/workflows/test.yml` と同じ）。
 
-## プロジェクト構成
-
-```
-vod_scraping_api/
-├── vod_bot/                   # VOD配信状況スクレイピング（Cloud Run）
-│   ├── main.py                # Flask エントリーポイント
-│   ├── wordpress.py           # WP REST API クライアント
-│   ├── justwatch.py           # JustWatch 経由の配信状況取得
-│   ├── weekly_patch.py        # 既存投稿の配信状況を定期更新
-│   ├── theater_patch.py       # 劇場公開（上映中フラグ）の週次チェック
-│   ├── slack.py               # Slack 通知
-│   ├── checkers/              # サービス別チェッカー（amazon/netflix/hulu/unext/
-│   │                          #   disney_plus/dmm_tv/apple_tv/youtube/crunchyroll）
-│   ├── acf/                   # ACF フィールド定義（WP管理画面からインポート用）
-│   ├── Dockerfile             # Cloud Run 用コンテナ定義
-│   └── tests/
-├── news_bot/                  # 情報収集・記事化（GitHub Actions）
-│   ├── main.py                # 全サイクルのエントリーポイント（サブコマンド方式）
-│   ├── import_routine.py      # ルーティン成果物JSONの読み込み
-│   ├── routine_data/          # ルーティンが隔週で上書きコミットする成果物
-│   ├── compose_theater.py     # 劇場公開まとめ本文・SNS投稿案の生成
-│   ├── compose_vod.py         # VOD配信まとめ本文・Xスレッド案の生成
-│   ├── theater_calendar.py    # 対象月計算・正規化・重複キー + TheaterEntry
-│   ├── vod_calendar.py        # 同上（VOD）+ SERVICES / VodEntry
-│   ├── wp_client.py           # WP REST API クライアント（CPT投稿・既存記事照合）
-│   ├── sheets.py              # Google Sheets I/O（gspread）
-│   ├── approval.py            # Slack通知
-│   ├── prompts/               # プロンプト本文（Markdown）
-│   └── tests/
-├── utils/                     # 両サブシステム共用（rate_limit / browser）
-├── docs/
-│   ├── feature/               # 機能仕様（劇場・VOD・ルーティン・戦略）
-│   ├── drop/                  # 廃止した仕様の凍結保存
-│   ├── archive/               # 過去バージョン
-│   ├── x-news-bot-spec.md     # news_bot 実装仕様書
-│   ├── relations.md           # データリレーション（ACF + taxonomy ER図）
-│   ├── json-output.md         # WP REST API レスポンス仕様
-│   ├── operations.md          # 運用フロー・アーキテクチャ・設計思想
-│   ├── vod-scraping-api.md    # VODスクレイピングAPI仕様
-│   ├── cache.md               # キャッシュ設計
-│   ├── cloudflare-cache-setup.md  # Cloudflareキャッシュ設定
-│   ├── cloud-run-deploy.md    # Cloud Run デプロイ手順
-│   └── workload-identity-setup.md # Workload Identity Federation 設定手順
-└── README.md                  # セットアップ・実行手順
+```sh
+cd vod_bot  && pip install -r requirements-dev.txt && PYTHONPATH=.. python -m pytest tests/ -v
+cd news_bot && pip install -r requirements-dev.txt && PYTHONPATH=.. python -m pytest tests/ -v
 ```
 
-> `utils/` には両サブシステムから使う汎用コードのみを置く。特定のサブシステムに閉じたコード
-> （WordPress/JustWatch/Slack クライアント等）はそれぞれのディレクトリ直下に置く。
+変更したサブシステムのテストを実行して結果を報告する。実行できなかったものは理由とともに書く。
+
+## コード内ドキュメント（docstring・コメント）
+
+設計の理由はこのファイルではなく、コードの近くに書く。エージェントも人もまず触るコードを読むので、理由がそこにあれば守られやすく、コードと一緒に更新される。
+
+- 言語は日本語。識別子・製品名・コマンド例・ツールの指示（`# type: ignore`、`# noqa` など）は元の表記のまま。
+- 関数とクラスには、本体の先頭にdocstringを置き、役割を簡潔に書く。呼び出し側が必要とするなら、引数・戻り値の意味、例外、副作用（WordPress・スプレッドシートへの書き込み、Slack通知、有料APIの呼び出しなど）も書く。
+- スクレイピング先のサイトの癖、ロボット検出への対処、リトライなど、理由がコードから読み取りにくい分岐には `#` コメントを書く。サイトの仕様変更で直すときに、なぜその書き方なのかが分かるようにするため。条件式の言い換えは書かない。
+- 下の「守ること」を実装しているコード（`承認待ち` での保存、タイトル完全一致の照合など）には、どの決まりのためかを短く書く。
+- コードを変えたら、同じ変更で説明も実装に合わせる。
+
+## PRの作り方
+
+- Claude Codeでは `/create-pr`、Agent・Codexでは `create-pr` または `$create-pr` で、`.agents/skills/create-pr/SKILL.md` の手順に従ってDraft PRを作る。
+- PRには `patch`・`minor`・`major` のどれか1つのラベルを付ける。マージ時に共通ワークフロー `release-tag` が、`major` なら1桁目、`minor` なら2桁目、`patch` なら3桁目を上げる。ラベルなしも3桁目が上がるが、付け忘れと区別するため `patch` を付ける。複数あると `major`、`minor`、`patch` の順に優先される。マージ後に付けても打たれたタグは変わらないので、マージ前に付ける。どれにするか決められないときは利用者に確認する。
+- `main` へのpushでCloud Runへ自動デプロイされる（`vod_bot`）。
 
 ## news_bot のパイプライン
 
-3段構成。**発見と公開の間に必ず人間の承認が入る。**
+発見と公開のあいだに、必ず人間の承認を2回入れる。AIが集めた情報の誤りを、そのまま記事にしないため。
 
 ```
-発見（ルーティン: Claudeサブスク内）→ PR
+発見（ルーティン：Claudeのサブスク内）→ PR
   ↓ 人間がレビュー（1次承認：情報が事実として妥当か）
 取り込み（*_import）→ シートへ「承認待ち」で保存 + Slack通知
   ↓ 人間がシートで承認（2次承認：記事に載せるか）
-公開（*_publish）→ WP CPT下書き投稿 + SNS投稿案をSlackへ
+公開（*_publish）→ WordPressのCPTに下書き投稿 + SNS投稿案をSlackへ
 ```
 
-| | 劇場公開 | VOD配信 |
-|---|---|---|
-| 取り込み | `theater_import` | `vod_import`（+ X公式アカウント抽出） |
-| 公開 | `theater_publish`（毎月1日 07:00 JST・当月分） | `vod_publish`（毎月1日 07:00 JST・当月分） |
-| CPT | `theater_release` | `vod_release` |
-| 区切り方 | 暦月（1日〜末日）を公開日別 | 暦月（1日〜末日）をサービス別 |
+- 公開は月1回、収集は隔週。ルーティンは隔週で「実行日の翌月」分を集め、`theater_publish` / `vod_publish` は毎月1日07:00 JSTに当月（1日〜末日）の承認済みの行を1記事にまとめる。cronは28〜31日の22:00 UTCに起動し、JSTで1日のときだけ実行する。UTCのcronでは、月初のJSTを直接指定できないため。
+- 劇場公開は公開日別、VOD配信はサービス別にまとめる。投稿先のCPTは `theater_release` / `vod_release`。
+- ルーティンはAIからは設定・起動できない。人間が `/schedule` から設定する（プロンプトは [docs/feature/routine-prompts.md](docs/feature/routine-prompts.md)）。
+- `*_discover`（AI APIを使う方式）はcronを止めてあるが、ルーティンが止まったときの手動のフォールバックとしてコードを残している。従量課金が発生するので、実行するときは利用者に確認する。
+- 「劇場公開予定」「VOD配信予定」シートの投稿状態は、`承認待ち`（`*_import` / `*_discover` が設定）、`承認済み`（人間がシートで設定）、`投稿済み`（`*_publish` が設定）の3値で運用する。各仕様書の「8.」にある `投稿候補` / `保存のみ` などは初期設計のもので、実装では使っていない。
 
-- **公開は月1回、収集は隔週。** ルーティンは隔週で「実行日の翌月」分を集め、`*_publish` は
-  毎月1日に当月（1日〜末日）の承認済み行を1記事にまとめる。cronは28〜31日 22:00 UTC に起動し、
-  JSTで1日のときだけ実行する（UTCのcronで月初JSTを指定できないため）
-- **ルーティンはAIからは設定・起動できない。** `/schedule` から人間が設定する
-  （プロンプトは [docs/feature/routine-prompts.md](docs/feature/routine-prompts.md)）
-- `*_discover`（AI API方式）は cron 停止済みだがコードは残す。ルーティンが止まった際の
-  手動フォールバック。**従量課金が発生する**ため実行時は注意する
-- SNSへの自動投稿は行わない。Slackに投稿案を出し、人間が手動投稿する
-
-## docs/ のメンテナンス
-
-**`docs/` にドキュメントを追加・削除・大幅リライトしたら、Obsidian Vault側の [`../obsidian/vod_scraping_api/_関連マップ.md`](../obsidian/vod_scraping_api/_関連マップ.md) も同じタイミングで更新する**（新規ファイルの関連付け追加、削除ファイルの記載除去）。あわせてリポジトリ横断の関連がある場合は [`../obsidian/_横断マップ.md`](../obsidian/_横断マップ.md) も確認・更新する。これらのマップファイルは本リポジトリではなくObsidian Vault（`katsumscore/obsidian/`）側の管理物。
-
-## 技術スタック
-
-| レイヤー | 技術 |
-|---|---|
-| 実行環境 | Python 3.11 / Cloud Run（第2世代・`vod_bot`）/ GitHub Actions（`news_bot`） |
-| Web フレームワーク | Flask + gunicorn（`vod_bot`） |
-| スクレイピング | requests + BeautifulSoup / Playwright（U-NEXT / DMM TV / Crunchyroll） |
-| データストア | Google Sheets（`news_bot` の情報源・収集データ管理、gspread） |
-| AI | Claude API（判定・抽出）/ Claudeルーティン（隔週のWeb検索・翌月分） |
-| 認証（GCP） | Workload Identity Federation（SA キー不要） |
-| CI/CD | GitHub Actions（main push → Cloud Run 自動デプロイ） |
-
-## 対応 VOD サービス（vod_bot）
-
-| サービス | キー名 | URL形式 | 実装 |
-|---|---|---|---|
-| Amazon Prime Video | `amazon_prime_video` | `https://www.amazon.co.jp/gp/video/detail/{id}` | requests + BS4 |
-| Netflix | `netflix` | `https://www.netflix.com/jp/title/{id}` | requests + BS4 |
-| Hulu | `hulu` | `https://www.hulu.jp/watch/{id}` | requests + BS4 |
-| U-NEXT | `unext` | `https://video.unext.jp/title/SID{id}` | Playwright |
-| Disney+ | `disney_plus` | `https://www.disneyplus.com/ja-jp/movies/{slug}` | requests + BS4 |
-| DMM TV | `dmm_tv` | `https://tv.dmm.com/vod/detail/?season={id}` | Playwright |
-| Apple TV | `apple_tv` | `https://tv.apple.com/{region}/movie/{slug}/{id}` | requests + BS4 |
-| YouTube | `youtube` | `https://www.youtube.com/watch?v={video_id}` | requests + BS4 |
-| Crunchyroll | `crunchyroll` | `https://www.crunchyroll.com/series/{ID}/{slug}` | Playwright |
-
-> Amazon: Cloud Run 環境では `/gp/video/detail/{id}` 形式を使用すること（`/dp/{asin}` はブロックされる場合あり）
-> Crunchyroll: アニメカテゴリ（category slug: `anime`）の en 作品のみ対象
-
-## ステータス値（vod_bot）
-
-| status | 意味 |
-|---|---|
-| `streaming` | 見放題 |
-| `rental` | レンタル（price に金額） |
-| `purchase` | 購入（price に金額） |
-| `unavailable` | 配信なし |
-| `ended` | 配信終了（404等） |
-| `''` | 未取得 |
-
-## 投稿状態（news_bot）
-
-「劇場公開予定」「VOD配信予定」シートの投稿状態列。**3値で運用する。**
-
-| 値 | 意味 | 誰が設定するか |
-|---|---|---|
-| `承認待ち` | 発見直後。人間の確認前 | `*_import` / `*_discover` |
-| `承認済み` | 人間が実在・日付を確認した | 人間（シート上で手動） |
-| `投稿済み` | 月次まとめに掲載しWP投稿済み | `*_publish` |
-
-> 各仕様書8.の投稿状態テーブル（`投稿候補`/`保存のみ`等）は初期設計のもので実装では使っていない。
-
-## コーディング規約
+## 守ること
 
 ### 共通
 
-- 環境変数はすべて `os.environ` 経由で参照し、ハードコードしない
-- **未登録のGitHub Secretは空文字で渡る。** 既定値へのフォールバックは
-  `os.environ.get(k, default)` ではなく `os.environ.get(k) or default` と書く
+- 環境変数は `os.environ` で読み、値をハードコードしない。
+- 未登録のGitHub Secretは空文字で渡ってくる。既定値へのフォールバックは、`os.environ.get(k, default)` ではなく `os.environ.get(k) or default` と書く（前者だと空文字がそのまま使われるため）。
+- WordPressのパスワードやAPIキーをコードやドキュメントに書かない。ドキュメントでは `YOUR_PASSWORD` などのプレースホルダーを使う。`.env` はコミットしない。Cloud Runでは環境変数かSecret Managerで渡す。
 
 ### vod_bot
 
-- チェッカーは `vod_bot/checkers/` に追加し、`check(self, url: str) -> dict` を持つ
-  `*Checker` クラスとして実装する
-- 戻り値は `{"status": str, "price": float | None}` に統一する
-- ロボット検出・サーバーエラー時は `RuntimeError` を raise する（呼び出し元でスキップ）
-- 新規チェッカーを追加したら `vod_bot/weekly_patch.py` の `_CHECKER_MAP` にも追加する
-- JS レンダリングが必要なサービスは Playwright を使用する
-- 劇場公開チェック（`theater_patch.py`）で外部の映画情報サイトを参照しない。
-  見に行くのは記事に登録された劇場URLのみ（[docs/feature/theater-sources-candidates.md](docs/feature/theater-sources-candidates.md)）
+- チェッカーは `vod_bot/checkers/` に、`check(self, url: str) -> dict` を持つ `*Checker` クラスとして実装する。戻り値は `{"status": str, "price": float | None}` にそろえる。追加したら `vod_bot/weekly_patch.py` の `_CHECKER_MAP` にも登録する。
+- ロボット検出やサーバーエラーのときは `RuntimeError` を投げる。呼び出し元がその作品をスキップし、誤って「配信なし」で上書きしないようにするため。
+- `status` の値は `streaming`（見放題）、`rental` / `purchase`（`price` に金額）、`unavailable`（配信なし）、`ended`（配信終了、404など）、`''`（未取得）。WordPressとNext.jsがこの値に依存している（[docs/json-output.md](docs/json-output.md)）。
+- JavaScriptで描画されるサービス（U-NEXT、DMM TV、Crunchyroll）はPlaywrightで取得する。
+- Amazonは、Cloud Run上では `/gp/video/detail/{id}` の形式を使う。`/dp/{asin}` はブロックされることがあるため。
+- Crunchyrollは、アニメのカテゴリ（slug `anime`）の英語の作品だけが対象。
+- 劇場公開のチェック（`theater_patch.py`）では、外部の映画情報サイトを参照しない。見に行くのは、記事に登録された劇場のURLだけ（[docs/feature/theater-sources-candidates.md](docs/feature/theater-sources-candidates.md)）。
 
 ### news_bot
 
-- **収集した情報は必ず `承認待ち` で保存する。** 人間の承認を経ずに公開へ流さない
-- **Katsumascore照合はタイトル完全一致のみ。** 一致しなければリンクを付けない
-  （`search` はあいまい検索のため、誤リンクを作るくらいなら空欄にする）
-- SNSへの自動投稿は行わない。Slackに投稿案を出して人間が手動投稿する
-- あらすじ・紹介文などの表現は収集・保存しない（事実情報のみ）
-- データクラス・定数（`TheaterEntry` / `VodEntry` / `SERVICES`）は `*_calendar.py` に置く。
-  `discover_*.py` に置くとAI SDK非依存のモジュールまで `anthropic`/`openai` を要求してしまう
-- プロンプトはコードにハードコードせず `news_bot/prompts/*.md` で管理する
+- 集めた情報は必ず `承認待ち` で保存し、人間の承認を経ずに公開へ流さない。
+- KatsumaScoreの既存記事との照合は、タイトルの完全一致だけで行い、一致しなければリンクを付けない。WordPressの `search` はあいまい検索なので、誤ったリンクを作るくらいなら空欄にする。
+- SNSへの自動投稿はしない。Slackに投稿案を出し、人間が手動で投稿する。
+- あらすじや紹介文などの表現は、収集も保存もしない。事実の情報だけを扱う。
+- データクラスと定数（`TheaterEntry` / `VodEntry` / `SERVICES`）は `*_calendar.py` に置く。`discover_*.py` に置くと、AI SDKに依存しないモジュールまで `anthropic` / `openai` を要求してしまうため。
+- プロンプトはコードに直書きせず、`news_bot/prompts/*.md` で管理する。
 
 ## 環境変数
 
@@ -213,12 +118,8 @@ vod_scraping_api/
 | `THEATER_NEWS_CPT_SLUG` | 劇場投稿先CPT（既定 `theater_release`） | △ |
 | `VOD_NEWS_WP_STATUS` / `THEATER_NEWS_WP_STATUS` | 投稿ステータス（既定 `draft`） | △ |
 
-> Slack Bot は**対象チャンネルに招待**しておくこと（`/invite @bot名`）。
-> 招待し忘れると `chat.postMessage` が `not_in_channel` で失敗する。
+Slack Botは対象のチャンネルに招待しておく（`/invite @bot名`）。招待し忘れると、`chat.postMessage` が `not_in_channel` で失敗する。
 
-## セキュリティ規約
+## docs/ を変えたとき
 
-- WordPress パスワード・API キーはコードにハードコードしない
-- `.env` ファイルは `.gitignore` で除外済み（コミット厳禁）
-- Cloud Run では環境変数または Secret Manager で管理する
-- ドキュメントに記載する場合は `YOUR_PASSWORD` などのプレースホルダーを使用する
+`docs/` にドキュメントを追加・削除・大幅に書き直したら、Obsidian Vault側の `../obsidian/vod_scraping_api/_関連マップ.md`（リポジトリ横断なら `../obsidian/_横断マップ.md`）も更新する。新しいファイルの関連付けを足し、削除したファイルの記載を除く。Vaultはこのリポジトリの外（`katsumscore/obsidian/`）にあり、クラウドセッションには無い。その場合は、更新が必要なことを報告に書く。
