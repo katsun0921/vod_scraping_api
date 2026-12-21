@@ -2,7 +2,7 @@ feedparser==6.0.14
 requests==2.34.2
 beautifulsoup4==4.15.0
 gspread==6.2.1
-google-auth==2.63.5
-anthropic==2.20.0
-openai==3.66.0
+google-auth==2.63.7
+anthropic==2.22.0
+openai==3.72.0
 tweepy==4.17.0
