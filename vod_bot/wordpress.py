@@ -8,8 +8,10 @@ WordPress の投稿データを取得し、ACF フィールドと vod タクソ�
     WP_APP_PASSWORD : WordPress Application Password（スペース除去済みでも可）
     WP_BASIC_USER   : サーバー Basic 認証のユーザー名（任意）
     WP_BASIC_PASSWORD: サーバー Basic 認証のパスワード（任意）
+    WP_BUILD_TOKEN  : Cloudflare の遮断ルールから除外してもらうための秘密の値（GitHub Actions から実行するとき）
 """
 
+import calendar
 import logging
 import os
 import time
@@ -70,6 +72,27 @@ CINEMA_SHOWING_SUBFIELD = "is_cinema_showing"   # 現在上映中（true_false�
 CINEMA_URL_SUBFIELD = "cinema_list_filed"       # 劇場URL（url）
 
 
+def _log_forbidden(resp: requests.Response, *_args, **_kwargs) -> None:
+    """403の応答元を調べるための手がかりをログに残す（requests の応答フック）。
+
+    403は Cloudflare・サーバーのWAF・WordPress のどれでも起きる。`cf-ray` があれば、Cloudflare の
+    セキュリティイベントで該当のリクエストと、遮断したルールを探せる。本文は記録しない。
+    """
+    if resp.status_code == 403:
+        logger.error(
+            "WordPress への接続が403で拒否されました: server=%s cf-ray=%s token=%s",
+            resp.headers.get("server", "-"),
+            resp.headers.get("cf-ray", "-"),
+            "あり" if "x-build-token" in resp.request.headers else "なし",
+        )
+
+
+def _one_month_before(day: date) -> date:
+    """1か月前の同じ日を返す。その日が無い月では月末にする（例: 12月31日 → 11月30日）。"""
+    year, month = (day.year, day.month - 1) if day.month > 1 else (day.year - 1, 12)
+    return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+
+
 def _wp_auth_header() -> str:
     """WordPress Application Password の Basic 認証ヘッダー値を返す。"""
     import base64
@@ -88,6 +111,15 @@ def _session(wp_auth: bool = False) -> requests.Session:
     """
     session = requests.Session()
     session.headers.update({"User-Agent": "vod-scraping-api/1.0"})
+    # Cloudflare のルール「Block Azure ASN to cms」が、GitHub Actions のランナー（AS8075）を403で遮断する。
+    # katsumascore-front のビルドと同じヘッダーを付け、値が一致する通信だけをルールから除外してもらう。
+    build_token = (os.environ.get("WP_BUILD_TOKEN") or "").strip()
+    if build_token:
+        session.headers.update({"x-build-token": build_token})
+    # 転送先へ秘密のヘッダーを送らない（requests が転送時に外すのは Authorization だけ）。
+    # WP REST は転送しないので、転送されたら WP_API_URL の誤りとして止める。
+    session.max_redirects = 0
+    session.hooks["response"].append(_log_forbidden)
     if wp_auth:
         # PATCH用: WP Application Password を Authorization ヘッダーで渡す
         # サーバー Basic 認証は /wp-json/ では不要（.htaccess で除外済み）
@@ -730,7 +762,7 @@ def get_posts_missing_url(
                 pass
 
         # scraping_url が空 かつ updated_at が1か月以上前（または未設定）のサービスが1件以上あるか判定
-        one_month_ago = today.replace(month=today.month - 1) if today.month > 1 else today.replace(year=today.year - 1, month=12)
+        one_month_ago = _one_month_before(today)
         has_target = False
         for svc in target_services:
             svc_data = acf.get(svc) or {}

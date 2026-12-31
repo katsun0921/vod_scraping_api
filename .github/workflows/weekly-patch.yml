@@ -67,6 +67,8 @@ jobs:
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
           WP_BASIC_USER: ${{ secrets.WP_BASIC_USER }}
           WP_BASIC_PASSWORD: ${{ secrets.WP_BASIC_PASSWORD }}
+          # Cloudflare の「Block Azure ASN to cms」から除外してもらうための値（vod_bot/wordpress.py の _session）
+          WP_BUILD_TOKEN: ${{ secrets.WP_BUILD_TOKEN }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: |
           ARGS=""

@@ -124,6 +124,7 @@ Next.js TOP「新着配信」セクションで 7 日以内の作品を表示
 | `WP_APP_PASSWORD` | WordPress Application Password | ○ |
 | `WP_BASIC_USER` | サーバー Basic 認証ユーザー名 | △ |
 | `WP_BASIC_PASSWORD` | サーバー Basic 認証パスワード | △ |
+| `WP_BUILD_TOKEN` | GitHub Actions からの接続を Cloudflare の遮断ルールから除外するための秘密の値（`x-build-token` ヘッダーで送る） | △ |
 | `SLACK_WEBHOOK_URL` | Slack 通知 Webhook URL | △ |
 | `THEATER_SHOWING_WEEKS` | 劇場公開チェックで上映終了とみなす経過週数（既定 8） | △ |
 
