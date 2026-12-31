@@ -8,7 +8,7 @@
 
 | サブシステム | 責務 | 実行環境 |
 |---|---|---|
-| `vod_bot/` | 劇場公開中フラグを確認・更新する。VODの配信状況の自動巡回は廃止した（下の「vod_bot」） | Cloud Run / ローカル（手動） |
+| `vod_bot/` | 劇場公開中フラグを確認・更新する。VODの配信状況の自動巡回は廃止した（下の「vod_bot」） | ローカル（手動） |
 | `news_bot/` | 劇場公開・VOD配信の情報を集めて記事にする。人間の承認を経て、WordPressの投稿とSNS投稿案を作る | Claudeルーティン / ローカル（手動） |
 
 `utils/` には両方から使う汎用コードだけを置く。WordPress・JustWatch・Slackのクライアントなど、片方に閉じたコードはそれぞれのディレクトリに置く。
@@ -38,7 +38,7 @@ cd news_bot && pip install -r requirements-dev.txt && PYTHONPATH=.. python -m py
 
 - Claude Codeでは `/create-pr`、Agent・Codexでは `create-pr` または `$create-pr` で、`.agents/skills/create-pr/SKILL.md` の手順に従ってDraft PRを作る。
 - PRには `patch`・`minor`・`major` のどれか1つのラベルを付ける。マージ時に共通ワークフロー `release-tag` が、`major` なら1桁目、`minor` なら2桁目、`patch` なら3桁目を上げる。ラベルなしも3桁目が上がるが、付け忘れと区別するため `patch` を付ける。複数あると `major`、`minor`、`patch` の順に優先される。マージ後に付けても打たれたタグは変わらないので、マージ前に付ける。どれにするか決められないときは利用者に確認する。
-- `main` へのpushでCloud Runへ自動デプロイされる（`vod_bot`）。
+- デプロイはない。`vod_bot` のCloud Runへの自動デプロイ（`deploy.yml`）は、VODの自動巡回をやめて使わなくなったため2026-12-31に廃止した。`main.py`・`Dockerfile` は当時のまま残している。
 
 ## news_bot のパイプライン
 
@@ -65,7 +65,7 @@ cd news_bot && pip install -r requirements-dev.txt && PYTHONPATH=.. python -m py
 
 - 環境変数は `os.environ` で読み、値をハードコードしない。
 - 未登録のGitHub Secretは空文字で渡ってくる。既定値へのフォールバックは、`os.environ.get(k, default)` ではなく `os.environ.get(k) or default` と書く（前者だと空文字がそのまま使われるため）。
-- WordPressのパスワードやAPIキーをコードやドキュメントに書かない。ドキュメントでは `YOUR_PASSWORD` などのプレースホルダーを使う。`.env` はコミットしない。Cloud Runでは環境変数かSecret Managerで渡す。
+- WordPressのパスワードやAPIキーをコードやドキュメントに書かない。ドキュメントでは `YOUR_PASSWORD` などのプレースホルダーを使う。`.env` はコミットしない。
 
 ### vod_bot
 

@@ -20,7 +20,7 @@ VOD配信状況スクレイピングAPI。WordPress REST API から投稿デー�
 
 | エントリーポイント | 用途 | 実行環境 |
 |---|---|---|
-| `main.py`（Flask） | `POST /theater-check` を Cloud Run 上で待ち受ける | Cloud Run（本番） |
+| `main.py`（Flask） | `POST /theater-check` を待ち受ける。Cloud Run用で、いまはデプロイしていない | なし |
 | `weekly_patch.py`（CLI） | 廃止した週次パッチのコード。定期実行しない | なし |
 | `theater_patch.py`（CLI） | 劇場公開（上映中フラグ）のチェック | ローカル（手動） |
 
@@ -142,6 +142,4 @@ vod_bot/
 
 ## デプロイ
 
-- Cloud Run へのデプロイ手順 → [../docs/cloud-run-deploy.md](../docs/cloud-run-deploy.md)
-- Workload Identity Federation の設定 → [../docs/workload-identity-setup.md](../docs/workload-identity-setup.md)
-- CI/CD は GitHub Actions（`.github/workflows/deploy.yml`）で自動化済み。`../utils/` を含めるため Docker のビルドコンテキストはリポジトリルート（`docker build --file vod_bot/Dockerfile .`）
+Cloud Run へのデプロイは2026-12-31に廃止した。当時の手順は [../docs/cloud-run-deploy.md](../docs/cloud-run-deploy.md) と [../docs/workload-identity-setup.md](../docs/workload-identity-setup.md) に残している。

@@ -4,6 +4,7 @@
 > Cloud Runの `POST /weekly-patch` を削除した。主要な配信サービスが自動アクセスを規約で禁止しているため
 > （[feature/vod-sources-candidates.md](feature/vod-sources-candidates.md)）。
 > いまは人が公式ページを見て、WordPress管理画面の「VOD確認」（`katsumascore_wordpress_theme`）で登録する。
+> Cloud Runへの自動デプロイ（`deploy.yml`）も同じ日に廃止した。
 > 以下の運用フロー・スキップ条件・新規配信検知は、廃止前の自動巡回の記録として残す。
 
 ## システム概要

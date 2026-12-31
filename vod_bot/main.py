@@ -1,4 +1,4 @@
-"""Cloud Run HTTP エントリーポイント。
+"""Cloud Run HTTP エントリーポイント（2026-12-31 からデプロイしていない）。
 
 HTTP POST リクエストを受け取り、劇場公開（上映中フラグ）のチェックを実行する。
 認証は Cloud Run の IAM (Bearer トークン) で管理する。

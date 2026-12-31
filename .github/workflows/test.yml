@@ -33,10 +33,7 @@ jobs:
       - name: Run tests
         run: python -m pytest tests/ -v
 
-  # news_bot は Cloud Run へデプロイしないため、deploy.yml からの workflow_call
-  # 時はスキップする（デプロイのゲートは vod_bot のテストのみ）。
   test-news-bot:
-    if: github.event_name != 'workflow_call'
     runs-on: ubuntu-latest
     env:
       PYTHONPATH: ".."
