@@ -1,5 +1,7 @@
 # VOD スクレイピング API 仕様
 
+> **2026-12-31：`POST /weekly-patch` による自動巡回は廃止した。** 理由といまの方式は [operations.md](operations.md) の冒頭を参照。
+
 Cloud Run 上で動作する Python サービス。
 WordPress REST API から投稿一覧を取得し、各 VOD サービスの配信状況をスクレイピングして ACF を更新する。
 
@@ -50,7 +52,6 @@ vod_scraping_api/
 
 | メソッド | パス | 概要 |
 |---|---|---|
-| POST | `/weekly-patch` | 週次パッチ統合ランナー（URLチェック + JustWatch検索） |
 | POST | `/theater-check` | 劇場公開（上映中フラグ）の週次チェック（[仕様](feature/theater-showing-check-spec.md)） |
 | GET | `/health` | ヘルスチェック |
 

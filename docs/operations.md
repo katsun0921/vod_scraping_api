@@ -1,5 +1,11 @@
 # 運用・設計
 
+> **2026-12-31：VOD配信状況の自動巡回（週次パッチ）は廃止した。** GitHub Actionsの `weekly-patch.yml` と
+> Cloud Runの `POST /weekly-patch` を削除した。主要な配信サービスが自動アクセスを規約で禁止しているため
+> （[feature/vod-sources-candidates.md](feature/vod-sources-candidates.md)）。
+> いまは人が公式ページを見て、WordPress管理画面の「VOD確認」（`katsumascore_wordpress_theme`）で登録する。
+> 以下の運用フロー・スキップ条件・新規配信検知は、廃止前の自動巡回の記録として残す。
+
 ## システム概要
 
 映画・コンテンツの VOD 配信状況を自動管理するシステム。

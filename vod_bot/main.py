@@ -1,33 +1,16 @@
 """Cloud Run HTTP エントリーポイント。
 
-HTTP POST リクエストを受け取り、VOD配信状況チェックを実行する。
+HTTP POST リクエストを受け取り、劇場公開（上映中フラグ）のチェックを実行する。
 認証は Cloud Run の IAM (Bearer トークン) で管理する。
 
 エンドポイント:
-    POST /weekly-patch  : 週次パッチ統合ランナー（URLチェック + JustWatch検索）
     POST /theater-check : 劇場公開（上映中フラグ）の週次チェック
     GET  /health        : ヘルスチェック
 
-レスポンス（POST /weekly-patch）:
-    {
-        "batch": 0,
-        "cycle": "2026-05",
-        "badge_distribution": {"batch0": 120, "batch1": 115, "batch2": 118, "batch3": 122},
-        "posts": {"total": 100, "processed": 94, "skipped": 3, "errors": 3},
-        "services": {
-            "url_checked": 280,
-            "jw_searched": 94,
-            "urls_registered": 18,
-            "status_updated": 262
-        },
-        "budget": {
-            "wp_api_calls": 820,
-            "jw_api_calls": 94,
-            "scraping_calls": 215,
-            "playwright_calls": 65,
-            "estimated_minutes": 38.5
-        }
-    }
+VOD配信状況の週次パッチ（POST /weekly-patch）は 2026-12-31 に廃止した。主要な配信サービスが
+自動アクセスを規約で禁止しているため（docs/feature/vod-sources-candidates.md）、人が公式ページを見て
+WordPress 管理画面の「VOD確認」で登録する方式に変えた。Cloud Scheduler にジョブが残っていても、
+この経路は404になり実行されない。
 """
 
 import logging
@@ -36,8 +19,6 @@ import sys
 from flask import Flask, jsonify, request
 
 from theater_patch import run as theater_check_run
-from weekly_patch import BATCH_COUNT, DEFAULT_BATCH_SIZE
-from weekly_patch import run as weekly_patch_run
 
 logging.basicConfig(
     level=logging.INFO,
@@ -46,60 +27,6 @@ logging.basicConfig(
 )
 
 app = Flask(__name__)
-
-
-@app.route("/weekly-patch", methods=["POST"])
-def weekly_patch():
-    """週次パッチ統合ランナーを実行するエンドポイント。
-
-    URLあり投稿は既存チェッカーで確認し、URLなし投稿は JustWatch API で検索する。
-    batch を省略すると今日の日付から経過週数を自動判定して対応バッチを実行する。
-
-    スケジューリングバッジ:
-        各投稿は post_id % BATCH_COUNT でバッチ番号(0-7)に固定割り当て。
-        Cloud Scheduler で毎週月曜に実行し、その週のバッチを自動処理する。
-        BATCH_COUNT 週（=2ヶ月）で全バッチを一巡する。
-
-    リクエストボディ（JSON）:
-        batch   (int 0-7) : バッチ番号。省略時は日付から自動判定。
-        limit   (int)     : 最大処理件数。省略時はバッジ内全件（投稿数増加に自動追従）。
-        force   (bool)    : 直近更新チェックをスキップして強制処理。
-        dry_run (bool)    : 対象確認のみ（更新なし）。
-        slug    (str)     : 特定 slug のみ処理する。
-    """
-    body = request.get_json(silent=True) or {}
-
-    batch = body.get("batch")
-    if batch is not None:
-        try:
-            batch = int(batch)
-            if batch not in range(BATCH_COUNT):
-                return jsonify({"error": f"batch must be 0-{BATCH_COUNT - 1}"}), 400
-        except (ValueError, TypeError):
-            return jsonify({"error": f"batch must be an integer 0-{BATCH_COUNT - 1}"}), 400
-
-    # limit が未指定 → None（バッジ内全件処理）
-    raw_limit = body.get("limit", DEFAULT_BATCH_SIZE)
-    if raw_limit is None:
-        limit = None
-    else:
-        try:
-            limit = int(raw_limit)
-        except (ValueError, TypeError):
-            limit = DEFAULT_BATCH_SIZE
-
-    force = bool(body.get("force", False))
-    dry_run = bool(body.get("dry_run", False))
-    slug = body.get("slug")
-
-    result = weekly_patch_run(
-        batch=batch,
-        limit=limit,
-        dry_run=dry_run,
-        force=force,
-        slug=slug,
-    )
-    return jsonify(result)
 
 
 @app.route("/theater-check", methods=["POST"])
