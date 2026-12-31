@@ -1,7 +1,7 @@
 # 劇場公開（上映中フラグ）週次チェック仕様
 
 実装: [`vod_bot/theater_patch.py`](../../vod_bot/theater_patch.py)
-ワークフロー: [`.github/workflows/theater-showing-check.yml`](../../.github/workflows/theater-showing-check.yml)
+定期実行: なし（GitHub Actions の `theater-showing-check` は 2026-12-31 に廃止。上映中かどうかの定期確認は、リポジトリ外のAIのスケジュールタスクで行う）
 
 ---
 
@@ -115,11 +115,12 @@ OFF になる（`url_gone`）。
 
 ## 実行方法
 
-### 定期実行（GitHub Actions）
+### 定期実行
 
-毎週月曜 05:00 JST（cron `0 20 * * 0` UTC）。`weekly-patch`（月曜 02:00 JST）と
-時刻をずらしている。`workflow_dispatch` で `weeks` / `dry_run` / `slug` / `post_id` /
-`limit` を指定した手動実行もできる。
+このリポジトリからは定期実行しない。GitHub Actions の週次実行は 2026-12-31 に廃止し、
+上映中かどうかの定期確認はAIのスケジュールタスク（毎週土曜 10:00 JST）へ移した。
+仕様は `katsumascore-wordpress-mcp-server` の `docs/theater-showing-schedule.md` を参照。
+以下の CLI と Cloud Run は、必要なときに手動で使う。
 
 ### CLI
 

@@ -30,8 +30,9 @@ SHOWING_WEEKS を過ぎた作品もフラグが ON のまま残るので、終�
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 実行
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  GitHub Actions: .github/workflows/theater-showing-check.yml（毎週月曜 05:00 JST）
-  Cloud Run     : POST /theater-check
+  CLI       : 下記 Usage（手動）
+  Cloud Run : POST /theater-check
+  GitHub Actions の週次実行は廃止した（定期確認はリポジトリ外のAIのスケジュールタスクで行う）
 
 Usage:
     python theater_patch.py                # 上映中の全記事をチェックして自動OFF

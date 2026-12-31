@@ -11,7 +11,7 @@ VOD配信状況スクレイピングAPI。WordPress REST API から投稿デー�
 - JustWatch API を使った未登録URLの検索
 - 判定結果を ACF フィールド・taxonomy として WordPress に書き戻す
 - 新着配信の検知結果を Slack に通知
-- 劇場公開中フラグ（ACF `cinema_info_filed.is_cinema_showing`）の週次チェックと自動 OFF
+- 劇場公開中フラグ（ACF `cinema_info_filed.is_cinema_showing`）のチェックと自動 OFF（手動実行）
   （[docs/feature/theater-showing-check-spec.md](../docs/feature/theater-showing-check-spec.md)）
 
 ## 実行方式
@@ -20,7 +20,7 @@ VOD配信状況スクレイピングAPI。WordPress REST API から投稿デー�
 |---|---|---|
 | `main.py`（Flask） | `POST /weekly-patch` / `POST /theater-check` を Cloud Run 上で待ち受け、Cloud Scheduler から起動 | Cloud Run（本番） |
 | `weekly_patch.py`（CLI） | 同じ処理をコマンドラインから直接実行 | GitHub Actions cron / ローカル |
-| `theater_patch.py`（CLI） | 劇場公開（上映中フラグ）の週次チェック | GitHub Actions cron（毎週月曜 05:00 JST）/ ローカル |
+| `theater_patch.py`（CLI） | 劇場公開（上映中フラグ）のチェック | ローカル（手動） |
 
 ## ローカル実行手順
 

@@ -26,7 +26,7 @@ vod_scraping_api/
 │   ├── wordpress.py           # WP REST API クライアント
 │   ├── justwatch.py           # JustWatch 経由の配信状況取得
 │   ├── weekly_patch.py        # 既存投稿の配信状況を定期更新
-│   ├── theater_patch.py       # 劇場公開（上映中フラグ）の週次チェック
+│   ├── theater_patch.py       # 劇場公開（上映中フラグ）のチェック（手動実行）
 │   ├── slack.py               # Slack 通知
 │   ├── checkers/              # サービス別チェッカー（amazon/netflix/hulu/unext/
 │   │                          #   disney_plus/dmm_tv/apple_tv/youtube/crunchyroll）
