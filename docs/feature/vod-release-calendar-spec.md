@@ -1,5 +1,10 @@
 # VOD配信情報収集パイプライン 仕様書
 
+> **2026-12-31：定期実行を廃止した。** この文書にある `theater-calendar.yml`・`vod-calendar.yml`・
+> `approval-check.yml`・`theater-add-url.yml`・`news-bot.yml`・`news-bot-x.yml` は削除済み。
+> 「毎月1日 07:00 JST」「毎時」などの記載は廃止前のもの。`*_publish` などのコマンドは手元で実行する
+> （[news_bot/README.md](../../news_bot/README.md)）。`routine-import.yml` と `routine-pr-notify.yml` は引き続き動く。
+
 作成: 2026-07-22
 対象: `news_bot/`
 

@@ -1,5 +1,10 @@
 # ルーティン方式による情報収集
 
+> **2026-12-31：定期実行を廃止した。** この文書にある `theater-calendar.yml`・`vod-calendar.yml`・
+> `approval-check.yml`・`theater-add-url.yml`・`news-bot.yml`・`news-bot-x.yml` は削除済み。
+> 「毎月1日 07:00 JST」「毎時」などの記載は廃止前のもの。`*_publish` などのコマンドは手元で実行する
+> （[news_bot/README.md](../../news_bot/README.md)）。`routine-import.yml` と `routine-pr-notify.yml` は引き続き動く。
+
 > 対象: 劇場公開・VOD配信情報の収集を Claude のルーティン（スケジュール実行）へ移す設計
 > プロンプト本体: [routine-prompts.md](./routine-prompts.md)
 > 最終更新: 2026-09-01
@@ -135,8 +140,8 @@ PRレビューを通っても、シートには **投稿状態=`承認待ち`** 
 `Routine Import`の`workflow_dispatch`には`target_month`を指定できる。劇場・VODとも
 対象月を`YYYY-MM`で入力する。空欄なら成果物の日付から対象月を判定する。
 
-取り込み後はSlack承認を完了させ、`Theater Calendar`または`VOD Calendar`を手動実行して
-同じ`target_month`を指定すると、その月を対象にCPTを作成できる。
+取り込み後はシートで承認し、手元で `theater_publish <YYYY-MM>` または `vod_publish <YYYY-MM>` を
+実行すると、その月を対象にCPTを作成できる。
 
 ### 成果物は固定名
 

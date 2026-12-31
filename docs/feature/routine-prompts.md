@@ -1,5 +1,10 @@
 # ルーティン用プロンプト
 
+> **2026-12-31：定期実行を廃止した。** この文書にある `theater-calendar.yml`・`vod-calendar.yml`・
+> `approval-check.yml`・`theater-add-url.yml`・`news-bot.yml`・`news-bot-x.yml` は削除済み。
+> 「毎月1日 07:00 JST」「毎時」などの記載は廃止前のもの。`*_publish` などのコマンドは手元で実行する
+> （[news_bot/README.md](../../news_bot/README.md)）。`routine-import.yml` と `routine-pr-notify.yml` は引き続き動く。
+
 > 対象: Claude のルーティン（スケジュール実行）に貼り付けるプロンプト
 > 設計の背景: [routine-discovery.md](./routine-discovery.md)
 > 最終更新: 2026-11-04（月次公開・隔週収集へ移行）

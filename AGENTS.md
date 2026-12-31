@@ -75,19 +75,20 @@ vod_scraping_api/
   ↓ 人間がレビュー（1次承認：情報が事実として妥当か）
 取り込み（*_import）→ シートへ「承認待ち」で保存 + Slack通知
   ↓ 人間がシートで承認（2次承認：記事に載せるか）
-公開（*_publish）→ WP CPT下書き投稿 + SNS投稿案をSlackへ
+公開（*_publish）→ WP CPT下書き投稿 + SNS投稿案をSlackへ（手動実行）
 ```
 
 | | 劇場公開 | VOD配信 |
 |---|---|---|
 | 取り込み | `theater_import` | `vod_import`（+ X公式アカウント抽出） |
-| 公開 | `theater_publish`（毎月1日 07:00 JST・当月分） | `vod_publish`（毎月1日 07:00 JST・当月分） |
+| 公開 | `theater_publish`（手動・当月分） | `vod_publish`（手動・当月分） |
 | CPT | `theater_release` | `vod_release` |
 | 区切り方 | 暦月（1日〜末日）を公開日別 | 暦月（1日〜末日）をサービス別 |
 
-- **公開は月1回、収集は隔週。** ルーティンは隔週で「実行日の翌月」分を集め、`*_publish` は
-  毎月1日に当月（1日〜末日）の承認済み行を1記事にまとめる。cronは28〜31日 22:00 UTC に起動し、
-  JSTで1日のときだけ実行する（UTCのcronで月初JSTを指定できないため）
+- **GitHub Actions で動くのは取り込みだけ。** `*_publish`・Slack承認の反映・RSS / 公式X取得・URL追記の
+  ワークフローは 2026-12-31 に廃止した。コードは残しており、必要なときは
+  `python -m news_bot.main <コマンド>` を手元で実行する（[news_bot/README.md](news_bot/README.md)）
+- ルーティンは「実行日の翌月」分を集め、`*_publish` は当月（1日〜末日）の承認済み行を1記事にまとめる
 - **ルーティンはAIからは設定・起動できない。** `/schedule` から人間が設定する
   （プロンプトは [docs/feature/routine-prompts.md](docs/feature/routine-prompts.md)）
 - `*_discover`（AI API方式）は cron 停止済みだがコードは残す。ルーティンが止まった際の
