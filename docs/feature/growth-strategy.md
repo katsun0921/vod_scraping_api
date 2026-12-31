@@ -51,7 +51,7 @@ Katsumascore は AdSense で収益化しているため、「商用利用禁止�
 | `/{locale}/vod/{service}` アーカイブ | 実装済み | サービス別ページの受け皿（既に存在） |
 | VOD配信情報収集パイプライン | **実装済み・未セットアップ** | 月次まとめ記事（CPT）の生成 |
 | 劇場公開カレンダー | 実装済み | 劇場軸のニュースソース |
-| news_bot（RSS / 公式X / AI判定） | 稼働中（cron一時停止） | SNS配信チャネル |
+| news_bot（RSS / 公式X / AI判定） | 停止中（ワークフロー廃止・手動実行のみ） | SNS配信チャネル |
 | レビュー / person / company / series CPT | 稼働中 | 送客先。**差別化の本体** |
 | JSON-LD（`Product`+`Review`+パンくず） | 実装済み | **要是正**（3.2） |
 | `max-image-preview:large` | **未設定** | **Discoverのブロッカー**（3.1） |

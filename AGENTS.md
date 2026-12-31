@@ -9,7 +9,7 @@
 | サブシステム | 責務 | 実行環境 |
 |---|---|---|
 | `vod_bot/` | WordPressの既存投稿に紐づくVODの配信状況と、劇場公開中フラグを確認・更新する | Cloud Run + Cloud Scheduler / GitHub Actions |
-| `news_bot/` | 劇場公開・VOD配信の情報を集めて記事にする。人間の承認を経て、WordPressの下書きとSNS投稿案を作る | GitHub Actions + Claudeルーティン |
+| `news_bot/` | 劇場公開・VOD配信の情報を集めて記事にする。人間の承認を経て、WordPressの投稿とSNS投稿案を作る | Claudeルーティン / ローカル（手動） |
 
 `utils/` には両方から使う汎用コードだけを置く。WordPress・JustWatch・Slackのクライアントなど、片方に閉じたコードはそれぞれのディレクトリに置く。
 
@@ -45,18 +45,19 @@ cd news_bot && pip install -r requirements-dev.txt && PYTHONPATH=.. python -m py
 発見と公開のあいだに、必ず人間の承認を2回入れる。AIが集めた情報の誤りを、そのまま記事にしないため。
 
 ```
-発見（ルーティン：Claudeのサブスク内）→ PR
-  ↓ 人間がレビュー（1次承認：情報が事実として妥当か）
-取り込み（*_import）→ シートへ「承認待ち」で保存 + Slack通知
-  ↓ 人間がシートで承認（2次承認：記事に載せるか）
-公開（*_publish）→ WordPressのCPTに下書き投稿 + SNS投稿案をSlackへ
+発見（ルーティン：Claudeのサブスク内）→ news_bot/routine_data/ を更新するPR
+  ↓ 人間がレビューしてマージ（1次承認：情報が事実として妥当か）
+月次まとめ（Claudeのスケジュール実行 + MCPの wordpress_create_release_summary）→ WordPressのCPTに pending で投稿
+  ↓ 人間がWordPressで確認して公開（2次承認：記事に載せるか）
 ```
 
-- 公開は月1回、収集は隔週。ルーティンは隔週で「実行日の翌月」分を集め、`theater_publish` / `vod_publish` は毎月1日07:00 JSTに当月（1日〜末日）の承認済みの行を1記事にまとめる。cronは28〜31日の22:00 UTCに起動し、JSTで1日のときだけ実行する。UTCのcronでは、月初のJSTを直接指定できないため。
+- 月次まとめの投稿は、MCPサーバーへ移行中（`katsumascore-wordpress-mcp-server` の `docs/release-summary-schedule.md`）。
+- `news_bot` を動かす GitHub Actions のワークフローはない。シートへの取り込み（`*_import`）・Slack承認の反映・公開（`*_publish`）・RSS / 公式Xの取得・URLの追記は2026-12-31に定期実行をやめた。コードは旧方式の手動用に残しており、必要なときは `python -m news_bot.main <コマンド>` を手元で実行する（[news_bot/README.md](news_bot/README.md)）。
+- ルーティンは「実行日の翌月」分を集める。`*_publish` は当月（1日〜末日）の承認済みの行を1記事にまとめる。
 - 劇場公開は公開日別、VOD配信はサービス別にまとめる。投稿先のCPTは `theater_release` / `vod_release`。
 - ルーティンはAIからは設定・起動できない。人間が `/schedule` から設定する（プロンプトは [docs/feature/routine-prompts.md](docs/feature/routine-prompts.md)）。
 - `*_discover`（AI APIを使う方式）はcronを止めてあるが、ルーティンが止まったときの手動のフォールバックとしてコードを残している。従量課金が発生するので、実行するときは利用者に確認する。
-- 「劇場公開予定」「VOD配信予定」シートの投稿状態は、`承認待ち`（`*_import` / `*_discover` が設定）、`承認済み`（人間がシートで設定）、`投稿済み`（`*_publish` が設定）の3値で運用する。各仕様書の「8.」にある `投稿候補` / `保存のみ` などは初期設計のもので、実装では使っていない。
+- 「劇場公開予定」「VOD配信予定」シート（旧方式）の投稿状態は、`承認待ち`（`*_import` / `*_discover` が設定）、`承認済み`（人間がシートで設定）、`投稿済み`（`*_publish` が設定）の3値で運用する。各仕様書の「8.」にある `投稿候補` / `保存のみ` などは初期設計のもので、実装では使っていない。
 
 ## 守ること
 

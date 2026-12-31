@@ -37,8 +37,9 @@ WordPress ACF をデータストアとし、Cloud Run スクレイパーが定�
 ⑧ Next.js フロントエンドが WP REST API から取得して表示
 ```
 
-劇場公開中フラグ（ACF `cinema_info_filed.is_cinema_showing`）は別系統で、
-毎週月曜 05:00 JST に `theater_patch.py` が劇場URLの生存と公開日からの経過週数を
+劇場公開中フラグ（ACF `cinema_info_filed.is_cinema_showing`）は別系統で扱う。
+上映中かどうかの定期確認は、リポジトリ外のAIのスケジュールタスクで行う。
+`theater_patch.py` は手動で実行するもので、劇場URLの生存と公開日からの経過週数を
 確認し、上映終了と判定した記事のフラグを自動で OFF にする。
 詳細は [feature/theater-showing-check-spec.md](feature/theater-showing-check-spec.md)。
 

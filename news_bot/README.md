@@ -20,9 +20,9 @@ Katsumascore（映画・アニメ・ドラマレビューメディア）のXニ�
 
 ## 実行方式
 
-GitHub Actions（RSS: `.github/workflows/news-bot.yml`、X: `.github/workflows/news-bot-x.yml`）から `python -m news_bot.main`（RSS）/ `python -m news_bot.main x <地域>`（X）を実行する。Cloud Runは使用しない。
+**RSS・公式Xの取得に定期実行はない。** GitHub Actions のワークフロー（`news-bot.yml` / `news-bot-x.yml`）は 2026-12-31 に廃止した。必要なときは手元で `python -m news_bot.main`（RSS）/ `python -m news_bot.main x <地域>`（X）を実行する。Cloud Runは使用しない。
 
-cronが有効化されており、`news-bot.yml`は1日1回（0:00 UTC。仕様書 3.は1〜2時間おき推奨だが運用判断で変更）、`news-bot-x.yml`は地域ごとに1日1回（日本 1:00 UTC / アメリカ 13:00 UTC）で自動実行される。Actionsタブからの手動実行（`workflow_dispatch`）も引き続き可能。
+ルーティンの成果物の取り込みと、そのPRのSlack通知も自動では行わない。`news_bot` を動かすワークフローは残っていない。
 
 ChatGPT/Grokとの精度比較テストのため `NEWS_BOT_JUDGE_PROVIDERS: "claude,openai,grok"` を設定し、3プロバイダーを並列実行している。各プロバイダーの判定結果（rank/reason）は「ニュース取得」シートのClaude/ChatGPT/Grok列にそれぞれ記録される。最終的にどのランクを採用するかは `NEWS_BOT_JUDGE_DECISION`（既定 `primary` = 先頭プロバイダーのランクを採用）で制御し、比較結果を見た上で `majority`（多数決）への切り替えを検討する。本番投入時は `NEWS_BOT_JUDGE_PROVIDERS` を `claude` のみに戻す想定。
 
@@ -38,16 +38,14 @@ ChatGPT/Grokとの精度比較テストのため `NEWS_BOT_JUDGE_PROVIDERS: "cla
 
 RSSに続く追加ニュースソースとして、公式Xアカウントの投稿を`fetch_x.py`で取得し、`main.py`の`fetch_x_cycle(region)`から通常のRSSパイプライン（重複チェック→AI判定→S/A判定はSlackテンプレート送信）と同じ処理に流す。
 
-- **取得方針**：「公式X一覧」シートの"地域"列（`日本`/`アメリカ`）で取得元を分け、それぞれ1日1回（合計2回/日）のcronで取得する（`fetch_x_cycle("日本")` / `fetch_x_cycle("アメリカ")`）
+- **取得方針**：「公式X一覧」シートの"地域"列（`日本`/`アメリカ`）で取得元を分け、地域ごとに手動で取得する（`fetch_x_cycle("日本")` / `fetch_x_cycle("アメリカ")`）
 - **認証**：投稿用のOAuth1.0aキー（`X_API_KEY`等）とは別に、読み取り専用の`X_BEARER_TOKEN`（OAuth2.0 App-Only）を発行して使う
 - **コスト**：Pay-Per-Useで投稿の読み取りは$0.005/件。`since_id`（前回取得した最新投稿ID）を「公式X一覧」シートにキャッシュし、次回はそれ以降の新着分のみ取得することで課金対象を抑える（`sheets.get_active_x_accounts()`/`update_x_account_state()`）
 - **「公式X一覧」シートの列**：`ID / アカウント名 / Xハンドル / URL / 種別（作品/配給/制作会社/配信サービス/メディア） / 地域 / 有効/無効（チェックボックス） / user_id / since_id / 最終取得日時`（`user_id`・`since_id`は19桁のsnowflake IDのため、Sheets側の数値変換による桁落ちを避けてraw書き込みしている。読み込み側の`get_active_x_accounts()`も`gspread`の自動数値変換を`numericise_ignore`で無効化し、明示的に文字列化している）。「有効/無効」列は**Sheetsのチェックボックスのみ**対応（gspreadが返す `True` / `"TRUE"` を有効扱い）。テキストで"有効"等と入力しても対象にならない
 
 ### 実行方法
 
-`.github/workflows/news-bot-x.yml`が地域ごとに1日1回自動実行する（日本 1:00 UTC / アメリカ 13:00 UTC）。手動実行したい場合はActionsタブから`workflow_dispatch`（`region`入力で`日本`/`アメリカ`を選択、既定は`日本`）で`python -m news_bot.main x <地域>`を実行できる。「公式X一覧」シートに登録済みの有効なアカウントを取得し、AI判定・Slack通知まで行う。
-
-cronのschedule実行では`workflow_dispatch`の`region`入力が存在しないため、どちらのcron式（`0 1 * * *` / `0 13 * * *`）が発火したか（`github.event.schedule`）で地域を判定している（workflow内の`REGION`環境変数の式を参照）。
+`python -m news_bot.main x <地域>`（`日本` / `アメリカ`）を手元で実行する。「公式X一覧」シートに登録済みの有効なアカウントを取得し、AI判定・Slack通知まで行う。
 
 ## 情報収集はルーティン方式（サブスクリプション内）
 
@@ -57,53 +55,52 @@ cronのschedule実行では`workflow_dispatch`の`region`入力が存在しな�
 
 ```
 ルーティン（隔週・翌月分）→ JSONをコミットしPR作成
-    ↓ routine-pr-notify.yml がSlackへレビュー依頼を通知
     ↓ 人間がレビュー（1次承認）※疑わしい行はPR上で削除
     ↓ マージ
-routine-import.yml → theater_import / vod_import
+theater_import / vod_import（旧方式。手動実行）
     ↓ 重複判定・Katsumascore照合・シート追記（承認待ち）・Slack通知
 人間がシートで承認（2次承認）→ 投稿状態=承認済み + SNS優先度を設定
     ↓
-theater_publish / vod_publish（毎月1日・当月分）→ WP CPT投稿 + SNS投稿案をSlackへ
+theater_publish / vod_publish（手動実行・当月分）→ WP CPT投稿 + SNS投稿案をSlackへ
 ```
 
-- **公開は月1回・収集は隔週**：ルーティンは隔週で「実行日の翌月（1日〜末日）」分を集める。`*_publish`は毎月1日 07:00 JST に当月分の承認済み行を1記事にまとめる。1つの月は前月中に2回前後収集され、2回目以降は重複キーで既存行が弾かれて新規判明分だけが追加される
+- **公開は月1回・収集は隔週**：ルーティンは隔週で「実行日の翌月（1日〜末日）」分を集める。`*_publish`は手動で実行し、当月分の承認済み行を1記事にまとめる。1つの月は前月中に2回前後収集され、2回目以降は重複キーで既存行が弾かれて新規判明分だけが追加される
 - **承認は2段階**：PRレビューは「情報が**事実として妥当か**」、シート承認は「**記事に載せるか**」で目的が異なる。PRを通ってもシートには`承認待ち`で入る
 - **ルーティンはAIからは設定・起動できない**。Claude Codeの`/schedule`から人間が設定する
 - **成果物は固定名**（`routine_data/{theater,vod}_latest.json`）を上書きする。履歴はgitのコミット履歴で追う
-- **PR作成通知**：`routine/theater-*` / `routine/vod-*`から成果物JSONを変更するPRが作成されると、`Routine PR Notify`が対応するSlackチャンネルへタイトルとURLを通知する。専用チャンネル未設定時は承認チャンネルへ送る
-- **自動マージは行わない**：`GITHUB_TOKEN`によるpushは他のworkflowを起動しないため、Actionsがマージすると`routine-import.yml`が発火せずシート追記もSlack通知も走らない（[routine-discovery.md](../docs/feature/routine-discovery.md)）
-- **X抽出はルーティンで代替できない**（X API v2の認証が必要）。`vod_import`内でActionsが実行し、ルーティンのWeb検索結果と統合する
-- **`theater_discover` / `vod_discover`（API方式）はコードを残しcronのみ停止**。ルーティンが止まった場合のフォールバックとして手動実行できる。`workflow_dispatch`の既定値は課金の無い`publish`側にしてある
-- **過去月の再処理**：Actionsの`Routine Import`と各`Calendar` workflowで`target_month`（`YYYY-MM`）を指定し、再取り込み→承認→CPT作成の順に実行する
+- **PRは人間がマージする**：成果物の確認を兼ねる
+- **月次まとめの投稿はMCPへ移行する**：`katsumascore-wordpress-mcp-server` の `wordpress_create_release_summary` が、`routine_data/` のデータから `theater_release` / `vod_release` へ投稿する。上の図のシート経由の流れは、手動で使う旧方式
+- **X抽出はルーティンで代替できない**（X API v2の認証が必要）。`vod_import` が実行し、ルーティンのWeb検索結果と統合する
+- **`theater_discover` / `vod_discover`（API方式）はコードを残しcronのみ停止**。ルーティンが止まった場合のフォールバックとして手元で実行できる
+- **過去月の再処理**：手元で `*_import <YYYY-MM>` を実行して再取り込みし、シートで承認してから、`*_publish <YYYY-MM>` を手元で実行する
 
 ## 劇場公開カレンダー収集パイプライン
 
 詳細仕様 → [../docs/feature/theater-release-calendar-spec.md](../docs/feature/theater-release-calendar-spec.md)（17.に未実装・未確定事項のTODOをまとめてある）
 
-翌月の劇場公開作品を隔週で収集し「劇場公開予定」シートに保存、承認後に毎月1日に当月分の月次まとめ記事とSNS投稿案を生成するパイプライン。
+翌月の劇場公開作品を隔週で収集し「劇場公開予定」シートに保存、承認後に手動で当月分の月次まとめ記事とSNS投稿案を生成するパイプライン。
 
 - **発見はルーティン方式**（上記）。`theater_import`が成果物JSONを取り込む。フォールバックの`theater_discover`はClaude API（`web_search_20260209`）とOpenAI API（Responses APIの`web_search`）を**併用**する（`discover_theater.py`）。いずれも保存するのは**事実情報のみ**（タイトル・公開日・配給会社名・公式URL）で、あらすじ等の表現はコピーしない
 - **人間の承認が必須**：結果は誤り得るため保存時は投稿状態=`承認待ち`。新規保存分は**Slackに親メッセージ+作品ごとのスレッド返信で確認依頼を通知**する（`approval.notify_theater_discovered()`。通知失敗してもシート保存は完了しているためサイクルは失敗しない）。通知先は劇場公開専用チャンネル（`SLACK_THEATER_CHANNEL_ID`、GitHub Secret名`NEWS_BOT_SLACK_THEATER_CHANNEL_ID`。**Botを対象チャンネルに招待しておくこと**）。未設定の場合はニュース通知と同じ承認チャンネルに送る
-- **月次まとめの生成（`theater_publish`）**：承認済み行から記事本文とSNS投稿案を作る（`compose_theater.py`）。毎月1日 07:00 JST に実行（cronは`0 22 28-31 * *` UTCで起動し、JSTで1日のときだけ実行）。記事タイトルは「YYYY年M月公開の映画まとめ」、スラッグは`theater-release-YYYY-MM`。**公開日別**に区切るのがVOD版との違いで、劇場公開は「いつ観に行けるか」が関心事のため。注目作は**SNS優先度=S**の行（劇場シートには「編集部おすすめ」列が無いため）
+- **月次まとめの生成（`theater_publish`）**：承認済み行から記事本文とSNS投稿案を作る（`compose_theater.py`）。手元で `python -m news_bot.main theater_publish` を実行する（定期実行は廃止）。記事タイトルは「YYYY年M月公開の映画まとめ」、スラッグは`theater-release-YYYY-MM`。**公開日別**に区切るのがVOD版との違いで、劇場公開は「いつ観に行けるか」が関心事のため。注目作は**SNS優先度=S**の行（劇場シートには「編集部おすすめ」列が無いため）
 - **投稿先CPTは`theater_release`**（`vod_release`とは別）。「映画館で観たい」と「家で観たい」は別の検索意図であり、同一CPTに混ぜるとどちらのクエリにも半分ノイズのページを返すことになる。技術的にも`vod_release`が持つ`vod`タクソノミー（配信サービス軸）は劇場公開まとめに付かず、タームが空の記事が混ざる
 - **SNS投稿案は3種類**：①Xスレッド（2分割）②Facebook / Threads / Bluesky向け（1投稿完結）③注目作の個別投稿（SNS優先度=S かつレビュー記事がある作品のみ）。**Facebook APIとは連携しない**（Meta開発者アプリの審査とページ権限の取得が月1回の投稿頻度に見合わないため）。Slackに出した完成形テキストを人間が手動投稿する
 - **レイヤー1データソース（特定サイトの自動取得）はすべて撤回**：配給会社公式サイト（東宝・東映等）と映画.comRSSは利用規約の複製・転載禁止により除外。**TMDb API**はKatsumascoreのAdSense収益化がPersonal Use申請（非商用・無収益の誓約）に反するため撤回。**PR TIMES企業別RSS**も一般規約第6条④「有償目的で企業コンテンツを利用する行為」の禁止に抵触するリスクが高く撤回（詳細は[theater-sources-candidates.md](../docs/feature/theater-sources-candidates.md)）。`fetch_theater.py`（RSS/TMDb取得）と「劇場情報源」シート巡回の`theater`コマンドはコードとして残っているが、cronからは外した
 - **対象期間**：暦月（1日〜末日）。収集は`theater_calendar.next_month_range()`（実行日の翌月）、公開は`month_range()`（実行日の当月）を使う。収集月内のどの日に実行しても同じ翌月を返すため、収集と1日のpublishが同じ月を指す。取り込み（`*_import`）は成果物JSONの日付から対象月を決める（`target_month.routine_range()`）
 - **重複判定**：「公開日 + 正規化タイトル」（`theater_calendar.normalize_title()` / `dedupe_key()`）の完全一致のみ（仕様書9.）
-- **URLからの手動追記（`theater_add`）**：人間が見つけた劇場公開情報のURL（作品公式サイト・ニュース記事等）をActionsタブの`Theater Add URL` workflow（`workflow_dispatch`、GitHubモバイルアプリからも実行可）に入力すると、Claude APIの`web_fetch`ツールでそのページだけを個別取得し、事実情報を抽出してシートに`承認待ち`で追記する（`discover_theater.extract_from_url()` / `main.theater_add_url()`）。AI発見と違い対象期間ではフィルタしない（来月公開の作品も入れられる）。人間が特定した1ページの個別取得のため、撤回した一覧巡回方式とは規約リスクの性質が異なる
+- **URLからの手動追記（`theater_add`）**：人間が見つけた劇場公開情報のURL（作品公式サイト・ニュース記事等）を `python -m news_bot.main theater_add <URL>` に渡すと、Claude APIの`web_fetch`ツールでそのページだけを個別取得し、事実情報を抽出してシートに`承認待ち`で追記する（`discover_theater.extract_from_url()` / `main.theater_add_url()`）。AI発見と違い対象期間ではフィルタしない（来月公開の作品も入れられる）。人間が特定した1ページの個別取得のため、撤回した一覧巡回方式とは規約リスクの性質が異なる
 - **未実装**：SNS優先度の自動判定（現状は承認時に人間が`S`を手入力）、Googleカレンダー同期、フロント側の`/theater-release/`ページ
 
 ## VOD配信情報収集パイプライン
 
 詳細仕様 → [../docs/feature/vod-release-calendar-spec.md](../docs/feature/vod-release-calendar-spec.md)
 
-劇場公開カレンダー収集パイプラインと同じ方式（発見 + Google Sheetsでのデータ管理 + 人間承認）をVODの配信開始情報に応用したもの。収集した配信情報を月次（毎月1日に当月分）でSlack通知・WordPress CPT投稿・X投稿案生成の3経路に展開し、Katsumascoreへの送客を狙う。
+劇場公開カレンダー収集パイプラインと同じ方式（発見 + Google Sheetsでのデータ管理 + 人間承認）をVODの配信開始情報に応用したもの。収集した配信情報を月次（当月分）でSlack通知・WordPress CPT投稿・X投稿案生成の3経路に展開し、Katsumascoreへの送客を狙う。
 
 - **取得方式は2種類を統合**：①**VOD公式Xアカウント**（Netflix / Prime Video / U-NEXT / Disney+ / Hulu / DMM TVの6サービス、`fetch_vod_x.py`が`fetch_x.py`を流用）②**Web検索**（ルーティン方式。フォールバックは`discover_vod.py`）。両方をAI統合レイヤー（`extract_vod.py`）で同一スキーマに構造化抽出し、「配信開始日+サービス+正規化タイトル」の重複キー（`vod_calendar.py`）でマージする。両ソースが同じ作品を挙げた場合は情報源=`X+AI検索`となり、承認時の実在確度シグナルになる
-- **人間の承認が必須**：保存時は投稿状態=`承認待ち`。ルーティンは隔週で翌月分を集め、翌月1日の`vod_publish`までに承認する
+- **人間の承認が必須**：保存時は投稿状態=`承認待ち`。ルーティンは隔週で翌月分を集め、`vod_publish`を実行する前に承認する
 - **承認後の展開先（3経路）**：①Slack月次まとめ通知 ②WordPress CPT（`vod_release`、下書き投稿。編集部おすすめ + 統一フォーマットの作品カードで構成、`wp_client.py`） ③X投稿案生成（Slackテンプレート→人間が手動投稿、リプライURLは外部媒体ではなくCPT記事URL）
-- **実行方式**：`vod_import`（ルーティン成果物のマージ時）/ `python -m news_bot.main vod_publish`（毎月1日 07:00 JST、当月の承認済み分を展開。タイトル「YYYY年M月配信開始のVOD作品まとめ」、スラッグ`vod-release-YYYY-MM`）
+- **実行方式**：`vod_import`（ルーティン成果物のマージ時）/ `python -m news_bot.main vod_publish`（手動、当月の承認済み分を展開。タイトル「YYYY年M月配信開始のVOD作品まとめ」、スラッグ`vod-release-YYYY-MM`）
 - **規約判断は劇場施策と同一基準を継承**：VOD各社公式サイトのスクレイピングは対象6サービス全てで自動化アクセス禁止が規約上確定しているため不採用。TMDb APIも商用契約未成立のため不採用。サービスごとの一次情報を機械取得できるのは公式Xアカウントのみという位置づけ
 - 初期セットアップ時に使っていた補助ツール（WP接続確認`check_wp_connection.py` / 公式Xハンドルの実在確認`verify_x_handles.py` / 「VOD情報源」シートの読み取り確認`check_vod_sources.py`）と対応するworkflowは、パイプラインが本番稼働に入り役割を終えたため削除した。再確認が必要になった場合はgit履歴から復元する
 
@@ -201,28 +198,28 @@ python -m news_bot.main
 
 ### サブコマンド一覧
 
-| コマンド | 内容 | cron | 従量課金 |
+| コマンド | 内容 | 実行方法 | 従量課金 |
 |---|---|---|---|
-| （引数なし） | RSS取得→AI判定→Slackスレッド案 | `news-bot.yml` | Claude |
-| `x <地域>` | 公式Xアカウント取得→同上 | `news-bot-x.yml` | Claude + X API |
-| `theater_import [YYYY-MM]` | ルーティン成果物を取り込み→シート追記→Slack通知。任意引数は対象月 | `routine-import.yml`（PRマージ時） | なし |
-| `theater_publish [YYYY-MM]` | 当月の承認済み行→WP投稿→SNS投稿案をSlackへ。任意引数は対象月 | 毎月1日 07:00 JST | なし |
-| `theater_add <URL>` | 人間が指定したURLから1件抽出→シート追記 | 手動（`theater-add-url.yml`） | Claude |
+| （引数なし） | RSS取得→AI判定→Slackスレッド案 | 手動 | Claude |
+| `x <地域>` | 公式Xアカウント取得→同上 | 手動 | Claude + X API |
+| `theater_import [YYYY-MM]` | ルーティン成果物を取り込み→シート追記→Slack通知。任意引数は対象月 | 手動 | なし |
+| `theater_publish [YYYY-MM]` | 当月の承認済み行→WP投稿→SNS投稿案をSlackへ。任意引数は対象月 | 手動 | なし |
+| `theater_add <URL>` | 人間が指定したURLから1件抽出→シート追記 | 手動 | Claude |
 | `theater_discover` | AI Web検索で発見（**ルーティンのフォールバック**） | なし（手動のみ） | Claude + OpenAI |
-| `vod_import [YYYY-MM]` | ルーティン成果物 + X抽出を統合→シート追記→Slack通知。任意引数は対象月 | `routine-import.yml`（PRマージ時） | Claude + X API |
-| `vod_publish [YYYY-MM]` | 当月の承認済み行→WP投稿→Xスレッド案をSlackへ。任意引数は対象月 | 毎月1日 07:00 JST | なし |
+| `vod_import [YYYY-MM]` | ルーティン成果物 + X抽出を統合→シート追記→Slack通知。任意引数は対象月 | 手動 | Claude + X API |
+| `vod_publish [YYYY-MM]` | 当月の承認済み行→WP投稿→Xスレッド案をSlackへ。任意引数は対象月 | 手動 | なし |
 | `vod_discover` | AI Web検索 + X抽出で発見（**ルーティンのフォールバック**） | なし（手動のみ） | Claude + OpenAI + X API |
 | `theater` | 「劇場情報源」シート巡回（規約上の理由でシート未登録＝実質未使用） | なし | なし |
 
 > `*_discover` はルーティン方式への移行によりcronを停止した。ルーティンが止まった場合の
-> フォールバックとして手動実行できるよう残してある。ワークフローの`workflow_dispatch`の
-> 既定値は課金の発生しない`*_publish`側にしてあるので、`discover`を実行する場合は明示的に選ぶこと。
+> フォールバックとして手元で実行できるよう残してある。従量課金が発生する。
 
 ### 過去月を再処理する
 
-1. Actionsの`Routine Import`を手動実行し、`command`と`target_month`を指定する
-2. Slackで新規行を承認し、`Approval Check`でシートが`承認済み`になったことを確認する
-3. 対応する`Theater Calendar`または`VOD Calendar`を手動実行し、同じ`target_month`を指定する
+1. 手元で `python -m news_bot.main theater_import 2026-12`（VODは`vod_import`）を実行する
+2. 「劇場公開予定」または「VOD配信予定」シートで、新規行の投稿状態を`承認済み`にする
+   （Slackのスタンプで承認した場合は、`theater_resolve_approvals` / `vod_resolve_approvals` を手元で実行してシートに反映する）
+3. 手元で `python -m news_bot.main theater_publish 2026-12`（VODは`vod_publish`）のように、同じ対象月を指定して実行する
 
 例：2026年12月分は`2026-12`を指定する（劇場・VOD共通）。CLIからも同じ値を任意引数として渡せる。
 
