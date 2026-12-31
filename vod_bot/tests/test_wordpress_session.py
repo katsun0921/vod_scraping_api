@@ -16,7 +16,7 @@ def _wp_env(monkeypatch):
     """WordPress の接続情報をテスト用の値にする。"""
     monkeypatch.setenv("WP_USER", "u")
     monkeypatch.setenv("WP_APP_PASSWORD", "p")
-    for name in ("WP_BASIC_USER", "WP_BASIC_PASSWORD", "WP_BUILD_TOKEN"):
+    for name in ("WP_BASIC_USER", "WP_BASIC_PASSWORD"):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -46,20 +46,6 @@ def server():
     httpd.shutdown()
 
 
-@pytest.mark.parametrize("wp_auth", [False, True])
-def test_build_token_is_sent_for_read_and_write(monkeypatch, wp_auth):
-    monkeypatch.setenv("WP_BUILD_TOKEN", " secret ")
-    assert wordpress._session(wp_auth=wp_auth).headers["x-build-token"] == "secret"
-
-
-@pytest.mark.parametrize("value", [None, "", " "])
-def test_build_token_is_omitted_when_unset(monkeypatch, value):
-    """未登録のGitHub Secretは空文字で渡るため、空文字も未設定として扱う。"""
-    if value is not None:
-        monkeypatch.setenv("WP_BUILD_TOKEN", value)
-    assert "x-build-token" not in wordpress._session().headers
-
-
 def test_redirect_is_not_followed(server):
     base, seen = server
     with pytest.raises(requests.TooManyRedirects):
@@ -67,13 +53,11 @@ def test_redirect_is_not_followed(server):
     assert seen == ["/redirect"]
 
 
-def test_forbidden_logs_ray_without_secret(monkeypatch, server, caplog):
-    monkeypatch.setenv("WP_BUILD_TOKEN", "very-secret")
+def test_forbidden_logs_ray(server, caplog):
     with caplog.at_level(logging.ERROR):
         resp = wordpress._session().get(f"{server[0]}/posts", timeout=5)
     assert resp.status_code == 403
     assert "cf-ray=abc-NRT" in caplog.text
-    assert "very-secret" not in caplog.text
 
 
 @pytest.mark.parametrize(

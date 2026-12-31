@@ -1,5 +1,7 @@
 # vod_bot
 
+> **2026-12-31：VOD配信状況の自動巡回（週次パッチ）は廃止した。** 理由といまの方式は [../docs/operations.md](../docs/operations.md) の冒頭を参照。
+
 VOD配信状況スクレイピングAPI。WordPress REST API から投稿データを取得し、各VODサービス（Netflix・Amazon Prime Video・Hulu・U-NEXT・Disney+・DMM TV・Apple TV・YouTube・Crunchyroll）の配信状況（`status` / `price`）を確認し、WordPressへ書き戻す。
 
 このリポジトリはモノレポ構成で、`news_bot/`（Xニュース自動投稿システム）とは独立したサブシステム。依存関係（`requirements.txt`）・CIジョブは `vod_bot/` 配下で完結し、`news_bot/` には一切影響しない。ただし [`../utils/`](../utils/) はVOD/news両方から使う汎用コード（レート制御・User-Agent等）を置く共有ディレクトリで、`vod_bot/Dockerfile` のビルドコンテキストにはリポジトリルートを使用しこれを取り込む（詳細は「デプロイ」参照）。
@@ -18,8 +20,8 @@ VOD配信状況スクレイピングAPI。WordPress REST API から投稿デー�
 
 | エントリーポイント | 用途 | 実行環境 |
 |---|---|---|
-| `main.py`（Flask） | `POST /weekly-patch` / `POST /theater-check` を Cloud Run 上で待ち受け、Cloud Scheduler から起動 | Cloud Run（本番） |
-| `weekly_patch.py`（CLI） | 同じ処理をコマンドラインから直接実行 | GitHub Actions cron / ローカル |
+| `main.py`（Flask） | `POST /theater-check` を Cloud Run 上で待ち受ける | Cloud Run（本番） |
+| `weekly_patch.py`（CLI） | 廃止した週次パッチのコード。定期実行しない | なし |
 | `theater_patch.py`（CLI） | 劇場公開（上映中フラグ）のチェック | ローカル（手動） |
 
 ## ローカル実行手順
@@ -71,9 +73,6 @@ python weekly_patch.py --post-id 123
 # 上限を指定（デバッグ用）
 python weekly_patch.py --limit 50
 ```
-
-GitHub Actions（`weekly-patch.yml`）の手動実行（`workflow_dispatch`）では `post_id` 入力欄に
-post ID を指定すると、その投稿のみを巡回して配信状況を確認・更新できる。
 
 ### 4. 劇場公開（上映中フラグ）のチェック
 

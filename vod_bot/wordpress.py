@@ -8,7 +8,6 @@ WordPress の投稿データを取得し、ACF フィールドと vod タクソ�
     WP_APP_PASSWORD : WordPress Application Password（スペース除去済みでも可）
     WP_BASIC_USER   : サーバー Basic 認証のユーザー名（任意）
     WP_BASIC_PASSWORD: サーバー Basic 認証のパスワード（任意）
-    WP_BUILD_TOKEN  : Cloudflare の遮断ルールから除外してもらうための秘密の値（GitHub Actions から実行するとき）
 """
 
 import calendar
@@ -80,10 +79,9 @@ def _log_forbidden(resp: requests.Response, *_args, **_kwargs) -> None:
     """
     if resp.status_code == 403:
         logger.error(
-            "WordPress への接続が403で拒否されました: server=%s cf-ray=%s token=%s",
+            "WordPress への接続が403で拒否されました: server=%s cf-ray=%s",
             resp.headers.get("server", "-"),
             resp.headers.get("cf-ray", "-"),
-            "あり" if "x-build-token" in resp.request.headers else "なし",
         )
 
 
@@ -111,13 +109,8 @@ def _session(wp_auth: bool = False) -> requests.Session:
     """
     session = requests.Session()
     session.headers.update({"User-Agent": "vod-scraping-api/1.0"})
-    # Cloudflare のルール「Block Azure ASN to cms」が、GitHub Actions のランナー（AS8075）を403で遮断する。
-    # katsumascore-front のビルドと同じヘッダーを付け、値が一致する通信だけをルールから除外してもらう。
-    build_token = (os.environ.get("WP_BUILD_TOKEN") or "").strip()
-    if build_token:
-        session.headers.update({"x-build-token": build_token})
-    # 転送先へ秘密のヘッダーを送らない（requests が転送時に外すのは Authorization だけ）。
     # WP REST は転送しないので、転送されたら WP_API_URL の誤りとして止める。
+    # 旧ドメインのままのときに、転送先の404を読みに行って原因が分かりにくくなったため。
     session.max_redirects = 0
     session.hooks["response"].append(_log_forbidden)
     if wp_auth:

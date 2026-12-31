@@ -1,5 +1,11 @@
 # 運用・設計
 
+> **2026-12-31：VOD配信状況の自動巡回（週次パッチ）は廃止した。** GitHub Actionsの `weekly-patch.yml` と
+> Cloud Runの `POST /weekly-patch` を削除した。主要な配信サービスが自動アクセスを規約で禁止しているため
+> （[feature/vod-sources-candidates.md](feature/vod-sources-candidates.md)）。
+> いまは人が公式ページを見て、WordPress管理画面の「VOD確認」（`katsumascore_wordpress_theme`）で登録する。
+> 以下の運用フロー・スキップ条件・新規配信検知は、廃止前の自動巡回の記録として残す。
+
 ## システム概要
 
 映画・コンテンツの VOD 配信状況を自動管理するシステム。
@@ -124,7 +130,6 @@ Next.js TOP「新着配信」セクションで 7 日以内の作品を表示
 | `WP_APP_PASSWORD` | WordPress Application Password | ○ |
 | `WP_BASIC_USER` | サーバー Basic 認証ユーザー名 | △ |
 | `WP_BASIC_PASSWORD` | サーバー Basic 認証パスワード | △ |
-| `WP_BUILD_TOKEN` | GitHub Actions からの接続を Cloudflare の遮断ルールから除外するための秘密の値（`x-build-token` ヘッダーで送る） | △ |
 | `SLACK_WEBHOOK_URL` | Slack 通知 Webhook URL | △ |
 | `THEATER_SHOWING_WEEKS` | 劇場公開チェックで上映終了とみなす経過週数（既定 8） | △ |
 

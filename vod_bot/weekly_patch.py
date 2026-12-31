@@ -1,5 +1,8 @@
 """週次パッチ統合ランナー（URLチェック + JustWatch検索）。
 
+【2026-12-31 廃止】定期実行（GitHub Actions・Cloud Run）はやめた。定期実行に戻さないこと。
+理由といまの方式は docs/operations.md の冒頭を参照。以下は廃止前の説明。
+
 各 VOD 投稿に対して以下を1パスで実行する:
   - scraping_url が設定済みのサービス → 既存チェッカーでステータス確認
   - scraping_url が未設定のサービス → JustWatch API でURL検索

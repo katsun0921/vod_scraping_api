@@ -8,7 +8,7 @@
 
 | サブシステム | 責務 | 実行環境 |
 |---|---|---|
-| `vod_bot/` | WordPressの既存投稿に紐づくVODの配信状況と、劇場公開中フラグを確認・更新する | Cloud Run + Cloud Scheduler / GitHub Actions |
+| `vod_bot/` | 劇場公開中フラグを確認・更新する。VODの配信状況の自動巡回は廃止した（下の「vod_bot」） | Cloud Run / ローカル（手動） |
 | `news_bot/` | 劇場公開・VOD配信の情報を集めて記事にする。人間の承認を経て、WordPressの投稿とSNS投稿案を作る | Claudeルーティン / ローカル（手動） |
 
 `utils/` には両方から使う汎用コードだけを置く。WordPress・JustWatch・Slackのクライアントなど、片方に閉じたコードはそれぞれのディレクトリに置く。
@@ -69,6 +69,7 @@ cd news_bot && pip install -r requirements-dev.txt && PYTHONPATH=.. python -m py
 
 ### vod_bot
 
+- VODの配信状況の週次パッチ（`weekly-patch.yml` と `POST /weekly-patch`）は2026-12-31に廃止した。主要な配信サービスが自動アクセスを規約で禁止しているため（[docs/feature/vod-sources-candidates.md](docs/feature/vod-sources-candidates.md)）。人が公式ページを見て、WordPress管理画面の「VOD確認」で登録する。`weekly_patch.py` とチェッカーのコードは残しているが、定期実行に戻さない。
 - チェッカーは `vod_bot/checkers/` に、`check(self, url: str) -> dict` を持つ `*Checker` クラスとして実装する。戻り値は `{"status": str, "price": float | None}` にそろえる。追加したら `vod_bot/weekly_patch.py` の `_CHECKER_MAP` にも登録する。
 - ロボット検出やサーバーエラーのときは `RuntimeError` を投げる。呼び出し元がその作品をスキップし、誤って「配信なし」で上書きしないようにするため。
 - `status` の値は `streaming`（見放題）、`rental` / `purchase`（`price` に金額）、`unavailable`（配信なし）、`ended`（配信終了、404など）、`''`（未取得）。WordPressとNext.jsがこの値に依存している（[docs/json-output.md](docs/json-output.md)）。
@@ -102,7 +103,6 @@ cd news_bot && pip install -r requirements-dev.txt && PYTHONPATH=.. python -m py
 |---|---|---|
 | `WP_BASIC_USER` | サーバー Basic 認証ユーザー名 | △ |
 | `WP_BASIC_PASSWORD` | サーバー Basic 認証パスワード | △ |
-| `WP_BUILD_TOKEN` | GitHub Actions からの接続を Cloudflare の遮断ルールから除外するための秘密の値（`x-build-token` ヘッダーで送る） | △ |
 | `SLACK_WEBHOOK_URL` | Slack 通知 Webhook URL | △ |
 | `THEATER_SHOWING_WEEKS` | 劇場公開チェックで上映終了とみなす経過週数（既定 8） | △ |
 
