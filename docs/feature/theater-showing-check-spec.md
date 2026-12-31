@@ -120,7 +120,7 @@ OFF になる（`url_gone`）。
 このリポジトリからは定期実行しない。GitHub Actions の週次実行は 2026-12-31 に廃止し、
 上映中かどうかの定期確認はAIのスケジュールタスク（毎週土曜 10:00 JST）へ移した。
 仕様は `katsumascore-wordpress-mcp-server` の `docs/theater-showing-schedule.md` を参照。
-以下の CLI と Cloud Run は、必要なときに手動で使う。
+以下の CLI は、必要なときに手動で使う。
 
 ### CLI
 
@@ -135,7 +135,7 @@ python theater_patch.py --slug john-wick
 python theater_patch.py --post-id 16233
 ```
 
-### Cloud Run
+### Cloud Run（2026-12-31 廃止）
 
 ```bash
 curl -X POST https://<cloud-run-url>/theater-check \

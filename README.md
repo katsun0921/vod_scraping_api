@@ -4,7 +4,7 @@
 
 | サブシステム | 責務 | 詳細 |
 |---|---|---|
-| [`vod_bot/`](vod_bot/README.md) | 劇場公開中フラグの確認・更新。VOD配信状況の自動巡回は2026-12-31に廃止した（[docs/operations.md](docs/operations.md)） | Cloud Run / ローカル（手動） |
+| [`vod_bot/`](vod_bot/README.md) | 劇場公開中フラグの確認・更新。VOD配信状況の自動巡回は2026-12-31に廃止した（[docs/operations.md](docs/operations.md)） | ローカル（手動） |
 | [`news_bot/`](news_bot/README.md) | ニュース・劇場公開・VOD配信情報の収集と記事化。AI判定/Web検索で収集し、人間の承認を経てWordPress投稿とSNS投稿案を生成する | Claudeルーティン / ローカル（手動） |
 
 両サブシステムは依存関係（`requirements.txt`）・実行環境・CIジョブが分離されており、互いのデプロイに影響しない。それぞれの責務・セットアップ手順は各ディレクトリの README を参照。

@@ -1,5 +1,7 @@
 # Cloud Run デプロイ手順書
 
+> **2026-12-31：Cloud Runの利用をやめた。** 自動デプロイ（`deploy.yml`）を削除し、`vod-scraping-api` サービスも削除する。以下は廃止前の記録。
+
 vod-scraping-api を Google Cloud Run（第2世代）へデプロイする手順。
 
 ---

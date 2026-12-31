@@ -1,5 +1,8 @@
 # Workload Identity Federation 設定手順
 
+> **2026-12-31：Cloud Runの利用をやめた。** 自動デプロイ（`deploy.yml`）を削除し、`vod-scraping-api` サービスも削除する。
+> 以下は廃止前の記録。`github-pool` と `github-actions-sa` は、同じGCPプロジェクトの `katsumascore-wordpress-mcp-server` のデプロイが使っている可能性がある。確かめるまで削除しない。
+
 GitHub Actions から GCP リソースへ SA キーなしで認証するための設定。
 
 ---
