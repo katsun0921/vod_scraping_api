@@ -5,7 +5,7 @@
 | サブシステム | 責務 | 実行環境 |
 |---|---|---|
 | `vod_bot/` | VOD 配信状況スクレイピング。WordPress の既存投稿に紐づく配信状況と劇場公開中フラグを確認・更新する | Cloud Run + Cloud Scheduler / GitHub Actions |
-| `news_bot/` | ニュース・劇場公開・VOD配信情報の収集と記事化。人間の承認を経て WordPress 投稿と SNS 投稿案を生成する | GitHub Actions + Claudeルーティン |
+| `news_bot/` | ニュース・劇場公開・VOD配信情報の収集と記事化。人間の承認を経て WordPress 投稿と SNS 投稿案を生成する | Claudeルーティン / ローカル（手動） |
 
 依存関係（`requirements.txt`）・実行環境・CIジョブは分離されており、互いのデプロイに影響しない。
 
@@ -33,7 +33,7 @@ vod_scraping_api/
 │   ├── acf/                   # ACF フィールド定義（WP管理画面からインポート用）
 │   ├── Dockerfile             # Cloud Run 用コンテナ定義
 │   └── tests/
-├── news_bot/                  # 情報収集・記事化（GitHub Actions）
+├── news_bot/                  # 情報収集・記事化（ルーティン・手動実行）
 │   ├── main.py                # 全サイクルのエントリーポイント（サブコマンド方式）
 │   ├── import_routine.py      # ルーティン成果物JSONの読み込み
 │   ├── routine_data/          # ルーティンが隔週で上書きコミットする成果物
@@ -68,25 +68,25 @@ vod_scraping_api/
 
 ## news_bot のパイプライン
 
-3段構成。**発見と公開の間に必ず人間の承認が入る。**
+**発見と公開の間に必ず人間の承認が入る。** 自動化しているのは発見だけで、月次まとめの投稿はMCPサーバーへ移行中
+（`katsumascore-wordpress-mcp-server` の `docs/release-summary-schedule.md`）。
 
 ```
-発見（ルーティン: Claudeサブスク内）→ PR
-  ↓ 人間がレビュー（1次承認：情報が事実として妥当か）
-取り込み（*_import）→ シートへ「承認待ち」で保存 + Slack通知
-  ↓ 人間がシートで承認（2次承認：記事に載せるか）
-公開（*_publish）→ WP CPT下書き投稿 + SNS投稿案をSlackへ（手動実行）
+発見（ルーティン: Claudeサブスク内）→ news_bot/routine_data/ を更新するPR
+  ↓ 人間がレビューしてマージ（1次承認：情報が事実として妥当か）
+月次まとめ（Claudeのスケジュール実行 + MCPの wordpress_create_release_summary）→ WP CPTへ pending で投稿
+  ↓ 人間がWordPressで確認して公開（2次承認：記事に載せるか）
 ```
 
 | | 劇場公開 | VOD配信 |
 |---|---|---|
-| 取り込み | `theater_import` | `vod_import`（+ X公式アカウント抽出） |
-| 公開 | `theater_publish`（手動・当月分） | `vod_publish`（手動・当月分） |
+| 取り込み（旧方式・手動） | `theater_import` | `vod_import`（+ X公式アカウント抽出） |
+| 公開（旧方式・手動） | `theater_publish`（手動・当月分） | `vod_publish`（手動・当月分） |
 | CPT | `theater_release` | `vod_release` |
 | 区切り方 | 暦月（1日〜末日）を公開日別 | 暦月（1日〜末日）をサービス別 |
 
-- **GitHub Actions で動くのは取り込みだけ。** `*_publish`・Slack承認の反映・RSS / 公式X取得・URL追記の
-  ワークフローは 2026-12-31 に廃止した。コードは残しており、必要なときは
+- **news_bot を動かす GitHub Actions のワークフローはない。** シートへの取り込み・Slack承認の反映・`*_publish`・
+  RSS / 公式X取得・URL追記は 2026-12-31 に廃止した。コードは残しており、必要なときは
   `python -m news_bot.main <コマンド>` を手元で実行する（[news_bot/README.md](news_bot/README.md)）
 - ルーティンは「実行日の翌月」分を集め、`*_publish` は当月（1日〜末日）の承認済み行を1記事にまとめる
 - **ルーティンはAIからは設定・起動できない。** `/schedule` から人間が設定する
@@ -103,7 +103,7 @@ vod_scraping_api/
 
 | レイヤー | 技術 |
 |---|---|
-| 実行環境 | Python 3.11 / Cloud Run（第2世代・`vod_bot`）/ GitHub Actions（`news_bot`） |
+| 実行環境 | Python 3.11 / Cloud Run（第2世代・`vod_bot`）/ Claudeルーティン・ローカル（`news_bot`） |
 | Web フレームワーク | Flask + gunicorn（`vod_bot`） |
 | スクレイピング | requests + BeautifulSoup / Playwright（U-NEXT / DMM TV / Crunchyroll） |
 | データストア | Google Sheets（`news_bot` の情報源・収集データ管理、gspread） |

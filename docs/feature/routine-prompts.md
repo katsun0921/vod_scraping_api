@@ -1,9 +1,11 @@
 # ルーティン用プロンプト
 
 > **2026-12-31：定期実行を廃止した。** この文書にある `theater-calendar.yml`・`vod-calendar.yml`・
-> `approval-check.yml`・`theater-add-url.yml`・`news-bot.yml`・`news-bot-x.yml` は削除済み。
+> `approval-check.yml`・`theater-add-url.yml`・`news-bot.yml`・`news-bot-x.yml`・`routine-import.yml`・
+> `routine-pr-notify.yml` は削除済み。シートへの取り込みと、PR作成時のSlack通知も自動では行わない。
 > 「毎月1日 07:00 JST」「毎時」などの記載は廃止前のもの。`*_publish` などのコマンドは手元で実行する
-> （[news_bot/README.md](../../news_bot/README.md)）。`routine-import.yml` と `routine-pr-notify.yml` は引き続き動く。
+> （[news_bot/README.md](../../news_bot/README.md)）。月次まとめの投稿は
+> MCPサーバーの `wordpress_create_release_summary` へ移す（`katsumascore-wordpress-mcp-server` の `docs/release-summary-schedule.md`）。
 
 > 対象: Claude のルーティン（スケジュール実行）に貼り付けるプロンプト
 > 設計の背景: [routine-discovery.md](./routine-discovery.md)
@@ -28,7 +30,7 @@
 
 どちらのルーティンも、リポジトリ `katsun0921/vod_scraping_api` で動く。
 成果物は `news_bot/routine_data/` に固定名で上書きし、**PR を作成して終わる**。
-シートへの反映・Slack通知・WP投稿は、PR マージ後に GitHub Actions が行う。
+シートへの反映・Slack通知・WP投稿は、PR をマージしても自動では行われない。
 
 **PR は自動マージしない。** 人間のレビューが1次承認にあたる。
 

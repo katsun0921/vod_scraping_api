@@ -1,9 +1,11 @@
 # VOD配信情報収集パイプライン 仕様書
 
 > **2026-12-31：定期実行を廃止した。** この文書にある `theater-calendar.yml`・`vod-calendar.yml`・
-> `approval-check.yml`・`theater-add-url.yml`・`news-bot.yml`・`news-bot-x.yml` は削除済み。
+> `approval-check.yml`・`theater-add-url.yml`・`news-bot.yml`・`news-bot-x.yml`・`routine-import.yml`・
+> `routine-pr-notify.yml` は削除済み。シートへの取り込みと、PR作成時のSlack通知も自動では行わない。
 > 「毎月1日 07:00 JST」「毎時」などの記載は廃止前のもの。`*_publish` などのコマンドは手元で実行する
-> （[news_bot/README.md](../../news_bot/README.md)）。`routine-import.yml` と `routine-pr-notify.yml` は引き続き動く。
+> （[news_bot/README.md](../../news_bot/README.md)）。月次まとめの投稿は
+> MCPサーバーの `wordpress_create_release_summary` へ移す（`katsumascore-wordpress-mcp-server` の `docs/release-summary-schedule.md`）。
 
 作成: 2026-07-22
 対象: `news_bot/`

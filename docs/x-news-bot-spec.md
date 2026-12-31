@@ -1,9 +1,11 @@
 # Katsumascore Xニュース自動投稿システム 実装仕様書（Ver.1.19）
 
 > **2026-12-31：定期実行を廃止した。** この文書にある `theater-calendar.yml`・`vod-calendar.yml`・
-> `approval-check.yml`・`theater-add-url.yml`・`news-bot.yml`・`news-bot-x.yml` は削除済み。
+> `approval-check.yml`・`theater-add-url.yml`・`news-bot.yml`・`news-bot-x.yml`・`routine-import.yml`・
+> `routine-pr-notify.yml` は削除済み。シートへの取り込みと、PR作成時のSlack通知も自動では行わない。
 > 「毎月1日 07:00 JST」「毎時」などの記載は廃止前のもの。`*_publish` などのコマンドは手元で実行する
-> （[news_bot/README.md](../news_bot/README.md)）。`routine-import.yml` と `routine-pr-notify.yml` は引き続き動く。
+> （[news_bot/README.md](../news_bot/README.md)）。月次まとめの投稿は
+> MCPサーバーの `wordpress_create_release_summary` へ移す（`katsumascore-wordpress-mcp-server` の `docs/release-summary-schedule.md`）。
 
 対象読者：Claude Code（実装エージェント）
 前バージョン：Ver.1.0（設計方針）・Ver.1.1/Ver.1.2/Ver.1.3/Ver.1.4/Ver.1.5/Ver.1.6/Ver.1.7/Ver.1.8/Ver.1.9/Ver.1.10/Ver.1.11/Ver.1.12/Ver.1.13/Ver.1.14/Ver.1.15/Ver.1.16/Ver.1.17/Ver.1.18からの変更点は末尾「変更履歴」参照

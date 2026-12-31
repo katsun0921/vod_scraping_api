@@ -1,7 +1,7 @@
 """パイプライン統合エントリーポイント。
 
-手元から `python -m news_bot.main <コマンド>` で実行する。GitHub Actions から呼ぶのは
-`theater_import` / `vod_import`（routine-import.yml）だけ。以下の「毎月1日」「1日1回」は廃止した定期実行の周期。
+手元から `python -m news_bot.main <コマンド>` で実行する。GitHub Actions からは呼ばない。
+以下の「毎月1日」「1日1回」は廃止した定期実行の周期。
 
     fetch_cycle():        RSS取得 → 重複チェック → 保存 → AI判定 → S/A判定はスレッドにまとめてSlack送信
     fetch_x_cycle(region): 公式Xアカウント取得（地域ごとに1日1回）→ 上記と同じ処理

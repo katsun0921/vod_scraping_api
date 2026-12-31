@@ -5,7 +5,7 @@
 | サブシステム | 責務 | 詳細 |
 |---|---|---|
 | [`vod_bot/`](vod_bot/README.md) | VOD配信状況スクレイピングAPI。WordPressの投稿データを取得し、各VODサービスの配信状況を確認・更新する | Cloud Run + Cloud Scheduler |
-| [`news_bot/`](news_bot/README.md) | ニュース・劇場公開・VOD配信情報の収集と記事化。AI判定/Web検索で収集し、人間の承認を経てWordPress投稿とSNS投稿案を生成する | GitHub Actions + Claudeルーティン |
+| [`news_bot/`](news_bot/README.md) | ニュース・劇場公開・VOD配信情報の収集と記事化。AI判定/Web検索で収集し、人間の承認を経てWordPress投稿とSNS投稿案を生成する | Claudeルーティン / ローカル（手動） |
 
 両サブシステムは依存関係（`requirements.txt`）・実行環境・CIジョブが分離されており、互いのデプロイに影響しない。それぞれの責務・セットアップ手順は各ディレクトリの README を参照。
 
